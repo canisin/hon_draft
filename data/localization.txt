@@ -54,7 +54,8 @@ disable_stat:               #player has disabled #stat heroes.
 start_draft:                [[ localize( !state.reverse_draft ? "start_draft_classic" : "start_draft_reverse" ) ]]
 start_draft_classic:        #player has started the draft!
 start_draft_reverse:        #player has started the <span style="color: deeppink">Reverse Draft</span>!
-cannot_start_empty_teams:   <span style="color: red">Cannot start with empty teams</span>
+cannot_start_empty_teams:   Teams are empty
+cannot_start_no_stats:      All stats are disabled
 cancel_draft:               #player has cancelled the draft!
 end_draft:                  #player has ended the draft!
 

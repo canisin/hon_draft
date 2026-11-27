@@ -262,12 +262,24 @@ def swap_with_slot( player, team, index ):
 
     player.set_swap_request( other_player )
 
-def start_draft( player ):
+def can_start_draft( blockers = None ):
     if phase != Phase.lobby:
-        return
+        return False
 
-    if not teams.can_draft():
-        sockets.message( "cannot_start_empty_teams" ).emit( to = player.session_id )
+    conditions = utils.Conditions( blockers )
+    conditions.add( lambda: teams.can_draft(), "cannot_start_empty_teams" )
+    conditions.add( lambda: sum( 1 for stat in heroes.stats if stat.is_enabled ) > 0, "cannot_start_no_stats" )
+    return bool( conditions )
+
+def serialize_can_start_draft():
+    blockers = []
+    return {
+        "blocked": not can_start_draft( blockers ),
+        "blockers": blockers,
+    }
+
+def start_draft( player ):
+    if not can_start_draft():
         return
 
     sockets.message( "start_draft", player = player.id ).emit()

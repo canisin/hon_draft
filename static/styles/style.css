@@ -85,6 +85,7 @@ body.phase-picking_countdown #countdown-controls {
     white-space: nowrap;
 
     pointer-events: none;
+    z-index: 1;
 }
 
 #countdown-controls button:hover .tooltip,
@@ -645,6 +646,40 @@ body.phase-picking.client-team-active .pick-hero-button {
     margin: 10px;
 }
 
+#start-draft-button {
+    position: relative;
+}
+
+body.phase-lobby #start-draft-button.blocked {
+    color: firebrick;
+    outline: 3px solid firebrick;
+    outline-offset: -3px;
+}
+
+#start-draft-button .tooltip {
+    display: none;
+    position: absolute;
+    bottom: 0;
+    right: 100%;
+    margin-right: 18px;
+
+    background: darkslategray;
+    color: white;
+    font-size: 12px;
+    line-height: 1.4;
+    padding: 5px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    text-align: left;
+
+    pointer-events: none;
+    z-index: 1;
+}
+
+body.phase-lobby #start-draft-button.blocked:hover .tooltip {
+    display: block;
+}
+
 .chat-area {
     display: flex;
     justify-content: center;
@@ -850,6 +885,7 @@ body.phase-picking.client-team-active .pick-hero-button {
     white-space: nowrap;
 
     pointer-events: none;
+    z-index: 1;
 }
 
 .setting.touched:not( .pending ):focus-within .tooltip {

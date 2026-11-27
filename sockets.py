@@ -15,9 +15,14 @@ import utils
 ## OUTGOING EVENTS ##
 def emit_update_state( **kwargs ):
     socketio.emit( "update-state", draft.serialize_state(), **kwargs )
+    emit_update_can_start_draft( **kwargs )
+
+def emit_update_can_start_draft( **kwargs ):
+    socketio.emit( "update-can-start-draft", draft.serialize_can_start_draft(), **kwargs )
 
 def emit_update_settings( **kwargs ):
     socketio.emit( "update-settings", draft.serialize_settings(), **kwargs )
+    emit_update_can_start_draft( **kwargs )
 
 def emit_update_client_id( player, **kwargs ):
     kwargs[ "to" ] = player.session_id
@@ -44,6 +49,7 @@ def emit_update_players( **kwargs ):
 
 def emit_update_teams( **kwargs ):
     socketio.emit( "update-teams", teams.serialize(), **kwargs )
+    emit_update_can_start_draft( **kwargs )
 
 class _MessageHelper:
     def __init__( self, key, **kwargs ):

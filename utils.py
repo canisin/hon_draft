@@ -104,3 +104,18 @@ class Timer:
             if self.state == Timer.State.stopped: return { "state": "stopped", "seconds": 0 }
             if self.state == Timer.State.running: return { "state": "running", "seconds": self._calc_remaining_interval() }
             if self.state == Timer.State.paused:  return { "state": "paused",  "seconds": self.remaining_interval }
+
+class Conditions:
+    def __init__( self, blockers = None ):
+        self.result = True
+        self.blockers = blockers
+
+    def add( self, condition, description ):
+        if self.blockers is None and self.result is False: return
+        if not condition():
+            self.result = False
+            if self.blockers is not None:
+                self.blockers.append( description )
+
+    def __bool__( self ):
+        return self.result

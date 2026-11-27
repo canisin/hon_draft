@@ -474,6 +474,23 @@ function onUpdateState( newState )
 };
 socketio.on( "update-state", onUpdateState );
 
+function onUpdateCanStartDraft( startDraftStatus )
+{
+    console.log( "updating can start draft" );
+    let startDraftButton = document.getElementById( "start-draft-button" );
+    startDraftButton.classList.toggle( "blocked", startDraftStatus.blocked );
+
+    let blockersTooltip = document.getElementById( "start-draft-blockers" );
+    blockersTooltip.replaceChildren();
+    for ( let blocker of startDraftStatus.blockers )
+    {
+        let line = document.createElement( "div" );
+        line.innerHTML = localize( blocker );
+        blockersTooltip.appendChild( line );
+    }
+};
+socketio.on( "update-can-start-draft", onUpdateCanStartDraft );
+
 let settings = null;
 function onUpdateSettings( newSettings )
 {
