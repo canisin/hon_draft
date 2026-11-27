@@ -582,7 +582,8 @@ function applySetting( setting, input )
     input.disabled = true;
 
     // the acknowledgement arrives after any settings update caused by this change
-    socketio.emit( "set-setting", setting, input.value, () => resetSetting( setting, input ) );
+    // the timeout resets the setting anyway if the acknowledgement is lost
+    socketio.timeout( 5000 ).emit( "set-setting", setting, input.value, () => resetSetting( setting, input ) );
 };
 
 function resetSetting( setting, input )
