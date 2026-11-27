@@ -7,6 +7,7 @@ import draft
 
 @app.route( "/" )
 def home():
+    session.permanent = True
     if "name" not in session:
         session[ "name" ] = "Unnamed Player"
     if "id" not in session:
@@ -20,8 +21,9 @@ def home():
 @app.route( "/name", methods = [ "POST" ] )
 def name():
     id = session[ "id" ]
-    name = request.form[ "name" ]
+    name = request.form[ "name" ].strip()[:16]
     utils.log( f"name request: id: { id }, name: '{ name }'" )
+    if not name: return ""
     player = players.get( id )
     player.set_name( name )
     session[ "name" ] = name

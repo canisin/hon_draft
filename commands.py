@@ -22,7 +22,6 @@ def print_help( player, parameters ):
 @command( "name", "sets player name" )
 def set_name( player, name ):
     if not name: return
-    name = name[:16]
     # tell the client to make a request to set the cookie
     emit( "set-name", name )
 
