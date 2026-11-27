@@ -852,7 +852,7 @@ body.phase-picking.client-team-active .pick-hero-button {
     pointer-events: none;
 }
 
-.setting.dirty:focus-within .tooltip {
+.setting.touched:not( .pending ):focus-within .tooltip {
     display: block;
 }
 

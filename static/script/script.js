@@ -379,21 +379,6 @@ function setStatToggles()
     }
 };
 
-function setSettingsState()
-{
-    let disabled = state.phase != "lobby";
-    for ( let setting of Object.keys( settings || {} ) )
-    {
-        let input = document.getElementById( `setting-${ setting }` );
-        if ( disabled )
-        {
-            // discard any pending edit since it can no longer be applied
-            resetSetting( setting, input );
-        }
-        input.disabled = disabled;
-    }
-};
-
 let clientId = null;
 let clientTeam = null;
 
@@ -489,6 +474,32 @@ function onUpdateState( newState )
 };
 socketio.on( "update-state", onUpdateState );
 
+let settings = null;
+function onUpdateSettings( newSettings )
+{
+    console.log( "updating settings" );
+    settings = newSettings;
+
+    let settingsPanel = document.getElementById( "settings-panel" );
+    for ( let [ setting, value ] of Object.entries( settings ) )
+    {
+        let input = document.getElementById( `setting-${ setting }` );
+        if ( !input )
+        {
+            settingsPanel.appendChild( createSettingEntry( setting ) );
+            input = document.getElementById( `setting-${ setting }` );
+        }
+
+        // touched inputs are skipped to avoid discarding the client's edits
+        // they are reset to the latest value once the edit ends
+        if ( !input.parentElement.classList.contains( "touched" ) )
+        {
+            input.value = value;
+        }
+    }
+};
+socketio.on( "update-settings", onUpdateSettings );
+
 function createSettingEntry( setting )
 {
     let entry = document.createElement( "div" );
@@ -505,10 +516,11 @@ function createSettingEntry( setting )
     input.inputMode = "numeric";
     input.className = "setting-input";
     input.id = `setting-${ setting }`;
-    input.addEventListener( "input", () => onSettingInputValueChanged( setting, input ) );
-    input.addEventListener( "blur", () => applySetting( setting, input ) );
+    input.addEventListener( "input", () => onSettingInput( setting, input ) );
+    input.addEventListener( "blur", () => onSettingBlur( setting, input ) );
     input.addEventListener( "keydown", ( event ) => onSettingKeyDown( setting, input, event.key ) );
     entry.appendChild( input );
+    updateSettingDisabled( input );
 
     let tooltip = document.createElement( "span" );
     tooltip.className = "tooltip";
@@ -518,27 +530,14 @@ function createSettingEntry( setting )
     return entry;
 };
 
-function onSettingInputValueChanged( setting, input )
+function onSettingInput( setting, input )
 {
-    input.parentElement.classList.toggle( "dirty", input.value != settings[ setting ] );
+    input.parentElement.classList.add( "touched" );
 };
 
-function resetSetting( setting, input )
+function onSettingBlur( setting, input )
 {
-    input.value = settings[ setting ];
-    input.parentElement.classList.remove( "dirty" );
-};
-
-function applySetting( setting, input )
-{
-    if ( input.value == settings[ setting ] )
-    {
-        return;
-    }
-
-    socketio.emit( "set-setting", setting, input.value );
-    // restore the old value to let the server decide
-    resetSetting( setting, input );
+    applySetting( setting, input );
 };
 
 function onSettingKeyDown( setting, input, key )
@@ -559,33 +558,60 @@ function onSettingKeyDown( setting, input, key )
     }
 };
 
-let settings = null;
-function onUpdateSettings( newSettings )
+function applySetting( setting, input )
 {
-    console.log( "updating settings" );
-    let previousSettings = settings;
-    settings = newSettings;
+    let entry = input.parentElement;
+    if ( !entry.classList.contains( "touched" ) )
+    {
+        return;
+    }
 
-    let settingsPanel = document.getElementById( "settings-panel" );
-    for ( let [ setting, value ] of Object.entries( settings ) )
+    if ( entry.classList.contains( "pending" ) )
+    {
+        return;
+    }
+
+    if ( input.value == settings[ setting ] )
+    {
+        resetSetting( setting, input );
+        return;
+    }
+
+    // the pending flag must be set before disabling the input
+    entry.classList.add( "pending" );
+    input.disabled = true;
+
+    // the acknowledgement arrives after any settings update caused by this change
+    socketio.emit( "set-setting", setting, input.value, () => resetSetting( setting, input ) );
+};
+
+function resetSetting( setting, input )
+{
+    input.value = settings[ setting ];
+    input.parentElement.classList.remove( "touched", "pending" );
+    updateSettingDisabled( input );
+};
+
+function updateSettingDisabled( input )
+{
+    let isPending = input.parentElement.classList.contains( "pending" );
+    input.disabled = isPending || !state || state.phase != "lobby";
+};
+
+function setSettingsState()
+{
+    for ( let setting of Object.keys( settings || {} ) )
     {
         let input = document.getElementById( `setting-${ setting }` );
-        if ( !input )
+        if ( state.phase != "lobby" )
         {
-            settingsPanel.appendChild( createSettingEntry( setting ) );
-            input = document.getElementById( `setting-${ setting }` );
+            // discard any edit since it can no longer be applied
+            resetSetting( setting, input );
         }
 
-        // only overwrite input value if the value has changed
-        // this avoids discarding the client's edits unnecessarily
-        if ( !previousSettings || previousSettings[ setting ] != value )
-        {
-            input.value = value;
-        }
-        onSettingInputValueChanged( setting, input );
+        updateSettingDisabled( input );
     }
 };
-socketio.on( "update-settings", onUpdateSettings );
 
 function onUpdateClientId( id )
 {
