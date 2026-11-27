@@ -2,6 +2,7 @@ from flask import session, request
 from flask_socketio import join_room, leave_room
 from os import popen
 import functools
+import traceback
 
 from app import socketio
 import draft
@@ -80,7 +81,11 @@ def on_event( event ):
         def wrapper( *args ):
             if incoming_event_delay:
                 socketio.sleep( incoming_event_delay )
-            return handler( *args )
+            try:
+                return handler( *args )
+            except Exception:
+                utils.log( f"Error handling event '{ event }':\n{ traceback.format_exc() }" )
+                message( "error", error = f"Server error while handling '{ event }'." ).emit( to = request.sid )
         return socketio.on( event )( wrapper )
     return decorator
 
