@@ -1,0 +1,88 @@
+import sqlite3
+from os import getenv
+from contextlib import contextmanager
+from pathlib import Path
+import re
+
+import utils
+
+database_path = getenv( "DATABASE_PATH" ) or "hon_draft.db"
+schema_path = "schema.sql"
+
+@contextmanager
+def _connect():
+    connection = sqlite3.connect( database_path, autocommit = True )
+    try:
+        connection.execute( "PRAGMA foreign_keys = ON" )
+        connection.execute( "BEGIN" )
+        yield connection
+        connection.execute( "COMMIT" )
+    finally:
+        connection.close()
+
+def get_version():
+    with _connect() as connection:
+        return connection.execute( "PRAGMA user_version" ).fetchone()[ 0 ]
+
+def initialize():
+    current_version = get_version()
+    utils.log( f"database version { current_version }" )
+
+    schema = Path( schema_path ).read_text( encoding = "utf-8" )
+    match = re.search( fr"^-- version { current_version }$", schema, flags = re.MULTILINE )
+    if not match: return
+
+    utils.log( "applying database migration" )
+    migration = schema[ match.start(): ]
+    with _connect() as connection:
+        connection.executescript( migration )
+    utils.log( f"new database version { get_version() }" )
+
+def _make_player_name_key( name ):
+    return name.strip().casefold()
+
+def _update_or_insert_player( connection, name ):
+    name_key = _make_player_name_key( name )
+    row = connection.execute( """
+        UPDATE players SET name = ? WHERE name_key = ? RETURNING id
+    """, ( name, name_key ) ).fetchone()
+    if row:
+        return row[ 0 ]
+
+    return connection.execute( """
+        INSERT INTO players ( name, name_key ) VALUES ( ?, ? )
+    """, ( name, name_key ) ).lastrowid
+
+def _select_or_insert_team( connection, player_names ):
+    player_ids = sorted( _update_or_insert_player( connection, name ) for name in player_names )
+    member_key = ",".join( str( player_id ) for player_id in player_ids )
+    row = connection.execute( """
+        SELECT id FROM teams WHERE member_key = ?
+    """, ( member_key, ) ).fetchone()
+    if row:
+        return row[ 0 ]
+
+    team_id = connection.execute( """
+        INSERT INTO teams ( member_key ) VALUES ( ? )
+    """, ( member_key, ) ).lastrowid
+    connection.executemany( """
+        INSERT INTO team_players ( team_id, player_id ) VALUES ( ?, ? )
+    """, [ ( team_id, player_id ) for player_id in player_ids ] )
+    return team_id
+
+def insert_match( legion_player_names, hellbourne_player_names ):
+    with _connect() as connection:
+        legion_team_id = _select_or_insert_team( connection, legion_player_names )
+        hellbourne_team_id = _select_or_insert_team( connection, hellbourne_player_names )
+        return connection.execute( """
+            INSERT INTO matches ( legion_team_id, hellbourne_team_id ) VALUES ( ?, ? )
+        """, ( legion_team_id, hellbourne_team_id ) ).lastrowid
+
+def update_match_winner( match_id, team ):
+    with _connect() as connection:
+        rowcount = connection.execute( """
+            UPDATE matches
+            SET winner_team_id = CASE ? WHEN 'legion' THEN legion_team_id WHEN 'hellbourne' THEN hellbourne_team_id END
+            WHERE id = ?
+        """, ( team.name, match_id ) ).rowcount
+        assert rowcount == 1
