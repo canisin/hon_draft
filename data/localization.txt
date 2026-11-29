@@ -35,7 +35,10 @@ picking_countdown:          Picking Countdown
 picking:                    [[ localize( !state.reverse_draft ? "picking_classic" : "picking_reverse" ) ]]
 picking_classic:            [[ state.active_team ]] is Picking
 picking_reverse:            [[ state.active_team ]] is Picking for [[ getOtherTeam( state.active_team ) ]]
-results:                    Results
+match_in_progress:          Match in Progress
+results:                    [[ localize( state.winner ? "results_winner" : "results_no_winner" ) ]]
+results_winner:             [[ state.winner ]] Won
+results_no_winner:          No Result
 
 draft_mode:                 [[ localize( !state.reverse_draft ? "draft_mode_classic" : "draft_mode_reverse" ) ]]
 draft_mode_classic:         Classic Draft
@@ -58,6 +61,8 @@ cannot_start_empty_teams:   Teams are empty
 cannot_start_no_stats:      All stats are disabled
 cancel_draft:               #player has cancelled the draft!
 end_draft:                  #player has ended the draft!
+set_winner:                 #player has set #team as the winner.
+clear_winner:               #player has cleared the winner.
 
 player_ban_hero:            #player has banned #hero.
 vote_ban_hero:              #hero was banned based on votes.

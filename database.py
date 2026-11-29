@@ -101,7 +101,7 @@ def update_match_winner( match_id, team ):
             SET winner_team_id = CASE :team WHEN 'legion' THEN legion_team_id WHEN 'hellbourne' THEN hellbourne_team_id END
             WHERE id = :match_id
         """, {
-            "team": team.name,
+            "team": team.name if team else None,
             "match_id": match_id,
         } ).rowcount
         assert rowcount == 1

@@ -121,6 +121,12 @@ def on_first_ban( team ):
     team = teams.get( team )
     draft.set_first_ban( player, team )
 
+@on_event( "set-winner" )
+def on_set_winner( team ):
+    player = players.get( session[ "id" ] )
+    team = teams.get( team )
+    draft.set_winner( player, team )
+
 @on_event( "toggle-stat" )
 def on_toggle_stat( stat ):
     player = players.get( session[ "id" ] )

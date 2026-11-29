@@ -123,6 +123,7 @@ first_ban = None
 active_team = None
 remaining_picks = 0
 match_id = None
+winner = None
 
 class Phase( Enum ):
     lobby = enum.auto()
@@ -131,6 +132,7 @@ class Phase( Enum ):
     banning = enum.auto()
     picking_countdown = enum.auto()
     picking = enum.auto()
+    match_in_progress = enum.auto()
     results = enum.auto()
 
 def initialize_state():
@@ -149,6 +151,7 @@ def serialize_state():
         "stats": { stat.name: stat.is_enabled for stat in heroes.stats },
         "active_team": active_team.name if active_team else None,
         "remaining_picks": remaining_picks,
+        "winner": winner.name if winner else None,
         "timer": timer.serialize() if timer else None,
     }
 
@@ -314,6 +317,8 @@ def reset_draft( clear_players = False ):
     remaining_picks = 0
     global match_id
     match_id = None
+    global winner
+    winner = None
     heroes.reset()
     if clear_players:
         players.clear()
@@ -327,7 +332,7 @@ def pool_countdown_callback():
     set_phase( Phase.banning_countdown, banning_countdown_duration, banning_countdown_callback )
 
 def dibs_hero( player, hero ):
-    if phase in ( Phase.lobby, Phase.pool_countdown, Phase.results ):
+    if phase not in ( Phase.banning_countdown, Phase.banning, Phase.picking_countdown, Phase.picking ):
         return
 
     if player.is_observer():
@@ -413,7 +418,7 @@ def start_picking( team, pick_count ):
 def complete_draft():
     global active_team
     active_team = None
-    set_phase( Phase.results, 0, None )
+    set_phase( Phase.match_in_progress, 0, None )
 
     global match_id
     match_id = database.insert_match(
@@ -421,6 +426,27 @@ def complete_draft():
         [ player.name for player in teams.hellbourne.players if player ],
     )
     utils.log( f"recorded match { match_id }" )
+
+def set_winner( player, team ):
+    global winner
+    if phase not in ( Phase.match_in_progress, Phase.results ):
+        return
+    if team == winner:
+        return
+    if phase == Phase.match_in_progress and not team:
+        return
+
+    database.update_match_winner( match_id, team )
+    winner = team
+    if phase == Phase.match_in_progress:
+        set_phase( Phase.results, 0, None )
+    else:
+        sockets.emit_update_state()
+
+    if team:
+        sockets.message( "set_winner", player = player.id, team = team.name ).emit()
+    else:
+        sockets.message( "clear_winner", player = player.id ).emit()
 
 def picking_countdown_callback():
     start_picking( first_ban, initial_pick_count )
