@@ -84,5 +84,5 @@ def update_match_winner( match_id, team ):
             UPDATE matches
             SET winner_team_id = CASE ? WHEN 'legion' THEN legion_team_id WHEN 'hellbourne' THEN hellbourne_team_id END
             WHERE id = ?
-        """, ( team.name, match_id ) ).rowcount
+        """, ( team.name if team else None, match_id ) ).rowcount
         assert rowcount == 1
