@@ -9,7 +9,9 @@ import sockets # socket registrations
 import utils
 import draft
 import localization
+import database
 
+database.initialize()
 draft.initialize_state()
 localization.generate_localization_script()
 

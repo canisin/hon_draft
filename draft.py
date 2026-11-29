@@ -10,6 +10,7 @@ import teams
 import heroes
 import sockets
 import utils
+import database
 
 hero_set = getenv( "HERO_SET" ) or "reborn"
 hero_set = getattr( hero_sets, hero_set )
@@ -121,6 +122,7 @@ is_reverse_draft = None
 first_ban = None
 active_team = None
 remaining_picks = 0
+match_id = None
 
 class Phase( Enum ):
     lobby = enum.auto()
@@ -310,6 +312,8 @@ def reset_draft( clear_players = False ):
     active_team = None
     global remaining_picks
     remaining_picks = 0
+    global match_id
+    match_id = None
     heroes.reset()
     if clear_players:
         players.clear()
@@ -395,18 +399,28 @@ def banning_timer_callback():
     ban_hero( None, hero, is_veto )
 
 def start_picking( team, pick_count ):
+    picking_players = team.picking_players() if not is_reverse_draft else team.get_other().picking_players()
+    if not picking_players:
+        complete_draft()
+        return
+
     global active_team
     active_team = team
-
     global remaining_picks
-    picking_players = active_team.picking_players() if not is_reverse_draft else active_team.get_other().picking_players()
     remaining_picks = min( pick_count, len( picking_players ) )
+    set_phase( Phase.picking, picking_duration, picking_timer_callback )
 
-    if remaining_picks == 0:
-        active_team = None
-        set_phase( Phase.results, 0, None )
-    else:
-        set_phase( Phase.picking, picking_duration, picking_timer_callback )
+def complete_draft():
+    global active_team
+    active_team = None
+    set_phase( Phase.results, 0, None )
+
+    global match_id
+    match_id = database.insert_match(
+        [ player.name for player in teams.legion.players if player ],
+        [ player.name for player in teams.hellbourne.players if player ],
+    )
+    utils.log( f"recorded match { match_id }" )
 
 def picking_countdown_callback():
     start_picking( first_ban, initial_pick_count )
