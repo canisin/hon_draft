@@ -28,6 +28,7 @@
 
 body.phase-none #countdown-container,
 body.phase-lobby #countdown-container,
+body.phase-match_in_progress #countdown-container,
 body.phase-results #countdown-container {
     visibility: hidden;
 }

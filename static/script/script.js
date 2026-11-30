@@ -427,7 +427,7 @@ function checkAnnouncer( previousState )
         playAudioWithDelay( pickHeroAudio );
     }
 
-    if ( shouldPlayTransition && state.phase == "results" )
+    if ( shouldPlayTransition && state.phase == "match_in_progress" )
     {
         playAudioWithDelay( startGameAudio );
     }
