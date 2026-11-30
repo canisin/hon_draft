@@ -294,6 +294,11 @@ function endDraft()
     socketio.emit( "end-draft" );
 };
 
+function toggleResultsPanel()
+{
+    document.body.classList.toggle( "show-pool" );
+};
+
 function toggleReverseDraft()
 {
     socketio.emit( "toggle-reverse-draft" );
@@ -450,6 +455,11 @@ function onUpdateState( newState )
     }
 
     document.body.classList.toggle( "client-team-active", isClientTeamActive() );
+
+    if ( ![ "match_in_progress", "results" ].includes( state.phase ) )
+    {
+        document.body.classList.remove( "show-pool" );
+    }
 
     let phaseLabel = document.getElementById( "phase" );
     phaseLabel.innerHTML = localize( state.phase );
