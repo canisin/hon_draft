@@ -2,19 +2,25 @@
 {% block content %}
 <div class="header">
     <div id="phase"></div>
-    <div id="countdown-container">
-        <div id="countdown">0</div>
-        <div id="countdown-controls">
-            <button id="pause-timer-button" onClick="pauseTimer()">
-                <img src="/static/images/circle-pause.svg" alt="Pause" /><span class="tooltip">Pause timer</span>
-            </button>
-            <button id="resume-timer-button" onClick="resumeTimer()">
-                <img src="/static/images/circle-play.svg" alt="Resume" /><span class="tooltip">Resume timer</span>
-            </button>
-            <button id="extend-timer-button" onClick="extendTimer()">
-                <img src="/static/images/clock-plus.svg" alt="Extend" /><span class="tooltip">Extend timer by {{ timer_extension }} s</span>
-            </button>
+    <div id="timer-row">
+        <div id="countdown-container">
+            <div id="countdown">0</div>
+            <div id="countdown-controls">
+                <button id="pause-timer-button" onClick="pauseTimer()">
+                    <img src="/static/images/circle-pause.svg" alt="Pause" /><span class="tooltip">Pause timer</span>
+                </button>
+                <button id="resume-timer-button" onClick="resumeTimer()">
+                    <img src="/static/images/circle-play.svg" alt="Resume" /><span class="tooltip">Resume timer</span>
+                </button>
+                <button id="extend-timer-button" onClick="extendTimer()">
+                    <img src="/static/images/clock-plus.svg" alt="Extend" /><span class="tooltip">Extend timer by {{ timer_extension }} s</span>
+                </button>
+            </div>
         </div>
+        <button id="results-toggle-button" onClick="toggleResultsPanel()">
+            <span id="results-toggle-show-pool">Show Pool</span>
+            <span id="results-toggle-show-results">Show Results</span>
+        </button>
     </div>
     <button id="draft-mode-button" onClick="toggleReverseDraft()"></button>
 </div>
@@ -158,6 +164,13 @@
             </div>
         </div>
         {% endfor %}
+        <div id="results-panel">
+            <img class="results-crest" id="results-crest-legion" src="/static/images/team-legion.png" />
+            <div id="results-vs">
+                <img id="results-vs-icon" src="/static/images/vs.png" />
+            </div>
+            <img class="results-crest" id="results-crest-hellbourne" src="/static/images/team-hellbourne.png" />
+        </div>
     </div>
     <div class="inner-margin"></div>
     {{ team( "hellbourne" ) }}
