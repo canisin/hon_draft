@@ -28,7 +28,7 @@ str:                        strength
 stat:                       <span class="stat-name stat-@stat">#@stat</span>
 
 lobby:                      Lobby
-pool_countdown:             Draft Coundown
+pool_countdown:             Draft Countdown
 banning_countdown:          Banning Countdown
 banning:                    [[ state.active_team ]] is Banning
 picking_countdown:          Picking Countdown
