@@ -23,6 +23,7 @@ function playAudio( audio )
     lastPlayedAudio = Date.now();
 };
 
+// returns the time in milliseconds until the audio starts playing
 function playAudioWithDelay( audio, delay = audioDelay )
 {
     let timeSinceAudio = Date.now() - lastPlayedAudio;
@@ -30,6 +31,7 @@ function playAudioWithDelay( audio, delay = audioDelay )
     if ( remainingDelay <= 0 )
     {
         playAudio( audio );
+        return 0;
     }
     else
     {
@@ -37,6 +39,7 @@ function playAudioWithDelay( audio, delay = audioDelay )
             audio.play();
         }, remainingDelay );
         lastPlayedAudio += delay;
+        return remainingDelay;
     }
 };
 
@@ -294,9 +297,25 @@ function endDraft()
     socketio.emit( "end-draft" );
 };
 
+// the results view is local to the client
+let showResultsTimeout = null;
+function setShowResults( show )
+{
+    clearTimeout( showResultsTimeout );
+    document.body.classList.toggle( "show-results", show );
+};
+
+function setShowResultsWithDelay( delay )
+{
+    clearTimeout( showResultsTimeout );
+    showResultsTimeout = setTimeout( () => {
+        setShowResults( true );
+    }, delay );
+};
+
 function toggleResultsPanel()
 {
-    document.body.classList.toggle( "show-pool" );
+    setShowResults( !document.body.classList.contains( "show-results" ) );
 };
 
 function toggleReverseDraft()
@@ -434,7 +453,9 @@ function checkAnnouncer( previousState )
 
     if ( shouldPlayTransition && state.phase == "match_in_progress" )
     {
-        playAudioWithDelay( startGameAudio );
+        // the results view appears together with the start game announcement
+        let delay = playAudioWithDelay( startGameAudio );
+        setShowResultsWithDelay( delay );
     }
 };
 
@@ -456,9 +477,14 @@ function onUpdateState( newState )
 
     document.body.classList.toggle( "client-team-active", isClientTeamActive() );
 
+    // when entering the match phases during the session, the announcer shows the results view
     if ( ![ "match_in_progress", "results" ].includes( state.phase ) )
     {
-        document.body.classList.remove( "show-pool" );
+        setShowResults( false );
+    }
+    else if ( !previousState )
+    {
+        setShowResults( true );
     }
 
     let phaseLabel = document.getElementById( "phase" );

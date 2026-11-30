@@ -8,9 +8,29 @@
     align-items: center;
 }
 
+/*
+    switching between the pool and the results view is staged:
+    into results, the pool fades out first, then the header moves and the results panel fades in
+    back to the pool, the header moves and the results panel fades out first, then the pool fades in
+    the delays in the results view rules apply when entering it, the delays in the base rules apply when leaving it
+*/
+:root {
+    --results-fade-duration: 0.15s;
+    --results-move-duration: 0.25s;
+    --results-move-curve: cubic-bezier( 0.2, 0, 0, 1 );
+}
+
 .header {
     text-align: center;
     margin: 10px 0;
+    position: relative;
+    z-index: 1;
+    transition: translate var( --results-move-duration ) var( --results-move-curve );
+}
+
+body.show-results .header {
+    translate: 0 200px;
+    transition-delay: var( --results-fade-duration );
 }
 
 #phase {
@@ -131,8 +151,8 @@ body:is( .phase-match_in_progress, .phase-results ) #results-toggle-button {
     background: color-mix( in srgb, currentColor 15%, transparent );
 }
 
-body.show-pool #results-toggle-show-pool,
-body:not(.show-pool) #results-toggle-show-results {
+body:not(.show-results) #results-toggle-show-pool,
+body.show-results #results-toggle-show-results {
     display: none;
 }
 
@@ -513,21 +533,38 @@ body.phase-picking.active-team-hellbourne #hellbourne :is( .team-status-label, .
     position: relative;
 }
 
-body:is( .phase-match_in_progress, .phase-results ):not(.show-pool) .stat {
+/* visibility is transitioned along with opacity, so that hidden elements only stop receiving the mouse once they have faded out */
+.stat {
+    transition:
+        opacity var( --results-fade-duration ) var( --results-move-duration ),
+        visibility var( --results-fade-duration ) var( --results-move-duration );
+}
+
+body.show-results .stat {
     visibility: hidden;
+    opacity: 0;
+    transition-delay: 0s;
 }
 
 #results-panel {
     position: absolute;
     inset: 0;
-    display: none;
+    display: grid;
     grid-auto-flow: column;
     place-content: center;
     align-items: end;
+    translate: 0 50px;
+    visibility: hidden;
+    opacity: 0;
+    transition:
+        opacity var( --results-fade-duration ),
+        visibility var( --results-fade-duration );
 }
 
-body:is( .phase-match_in_progress, .phase-results ):not(.show-pool) #results-panel {
-    display: grid;
+body.show-results #results-panel {
+    visibility: visible;
+    opacity: 1;
+    transition-delay: var( --results-fade-duration );
 }
 
 .results-crest {
