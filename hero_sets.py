@@ -186,6 +186,7 @@ reborn = {
     ],
     "int": [
         ( "Aluna", "aluna" ),
+        ( "Artesia", "artesia" ),
         ( "Blacksmith", "blacksmith" ),
         ( "Bombardier", "bombardier" ),
         ( "Bubbles", "bubbles" ),
