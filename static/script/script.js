@@ -23,18 +23,20 @@ function playAudio( audio )
     lastPlayedAudio = Date.now();
 };
 
-function playAudioWithDelay( audio, delay = audioDelay )
+function playAudioWithDelay( audio, delay = audioDelay, onPlay = () => {} )
 {
     let timeSinceAudio = Date.now() - lastPlayedAudio;
     let remainingDelay = delay - timeSinceAudio;
     if ( remainingDelay <= 0 )
     {
         playAudio( audio );
+        onPlay();
     }
     else
     {
         setTimeout( () => {
             audio.play();
+            onPlay();
         }, remainingDelay );
         lastPlayedAudio += delay;
     }
@@ -296,7 +298,7 @@ function endDraft()
 
 function toggleResultsPanel()
 {
-    document.body.classList.toggle( "show-pool" );
+    document.body.classList.toggle( "show-results" );
 };
 
 function toggleReverseDraft()
@@ -434,8 +436,36 @@ function checkAnnouncer( previousState )
 
     if ( shouldPlayTransition && state.phase == "match_in_progress" )
     {
-        playAudioWithDelay( startGameAudio );
+        playAudioWithDelay( startGameAudio, audioDelay, () => setShowResults( true ) );
     }
+};
+
+function checkShowResults( previousState )
+{
+    // if the previous state was null, then the client is just loading in or refreshing the page
+    let isRefresh = !previousState;
+    if ( isRefresh )
+    {
+        setShowResults( [ "match_in_progress", "results" ].includes( state.phase ) );
+        return;
+    }
+
+    let phaseHasChanged = state.phase != previousState.phase;
+    if ( !phaseHasChanged )
+    {
+        return;
+    }
+
+    if ( state.phase == "lobby" )
+    {
+        setShowResults( false );
+    }
+};
+
+function setShowResults( show )
+{
+    show &&= [ "match_in_progress", "results" ].includes( state.phase );
+    document.body.classList.toggle( "show-results", show );
 };
 
 let state = null;
@@ -455,11 +485,6 @@ function onUpdateState( newState )
     }
 
     document.body.classList.toggle( "client-team-active", isClientTeamActive() );
-
-    if ( ![ "match_in_progress", "results" ].includes( state.phase ) )
-    {
-        document.body.classList.remove( "show-pool" );
-    }
 
     let phaseLabel = document.getElementById( "phase" );
     phaseLabel.innerHTML = localize( state.phase );
@@ -481,6 +506,7 @@ function onUpdateState( newState )
     setStatToggles();
     setSettingsState();
     checkAnnouncer( previousState );
+    checkShowResults( previousState );
 };
 socketio.on( "update-state", onUpdateState );
 
