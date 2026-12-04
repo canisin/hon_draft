@@ -38,30 +38,44 @@ def initialize():
         connection.executescript( migration )
     utils.log( f"new database version { get_version() }" )
 
-def _make_player_name_key( name ):
+def _make_name_key( name ):
     return name.strip().casefold()
 
-def _update_or_insert_player( connection, name ):
-    name_key = _make_player_name_key( name )
+def _select_player_id( connection, name ):
     row = connection.execute( """
-        UPDATE players SET name = :name WHERE name_key = :name_key RETURNING id
+        SELECT id FROM players WHERE name_key = :key
+        UNION
+        SELECT player_id FROM aliases WHERE alias_key = :key
     """, {
-        "name": name,
-        "name_key": name_key,
+        "key": _make_name_key( name ),
     } ).fetchone()
-    if row:
-        return row[ 0 ]
+    return row[ 0 ] if row else None
 
-    return connection.execute( """
-        INSERT INTO players ( name, name_key ) VALUES ( :name, :name_key )
-    """, {
-        "name": name,
-        "name_key": name_key,
-    } ).lastrowid
+def insert_player( name ):
+    with _connect() as connection:
+        return connection.execute( """
+            INSERT INTO players ( name, name_key ) VALUES ( :name, :name_key )
+        """, {
+            "name": name,
+            "name_key": _make_name_key( name ),
+        } ).lastrowid
+
+def insert_alias( alias, player_name ):
+    with _connect() as connection:
+        connection.execute( """
+            INSERT INTO aliases ( alias_key, player_id ) VALUES ( :alias_key, (
+                SELECT id FROM players WHERE name_key = :name_key
+            ) )
+        """, {
+            "alias_key": _make_name_key( alias ),
+            "name_key": _make_name_key( player_name ),
+        } )
 
 def _select_or_insert_team( connection, player_names ):
-    player_ids = sorted( _update_or_insert_player( connection, name ) for name in player_names )
+    player_ids = sorted( _select_player_id( connection, name ) for name in player_names )
+    assert None not in player_ids
     member_key = ",".join( str( player_id ) for player_id in player_ids )
+
     row = connection.execute( """
         SELECT id FROM teams WHERE member_key = :member_key
     """, {
