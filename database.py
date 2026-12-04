@@ -71,10 +71,8 @@ def insert_alias( alias, player_name ):
             "name_key": _make_name_key( player_name ),
         } )
 
-def _select_or_insert_team( connection, player_names ):
-    player_ids = sorted( _select_player_id( connection, name ) for name in player_names )
-    assert None not in player_ids
-    member_key = ",".join( str( player_id ) for player_id in player_ids )
+def _select_or_insert_team( connection, player_ids ):
+    member_key = ",".join( str( player_id ) for player_id in sorted( player_ids ) )
 
     row = connection.execute( """
         SELECT id FROM teams WHERE member_key = :member_key
@@ -99,8 +97,14 @@ def _select_or_insert_team( connection, player_names ):
 
 def insert_match( legion_player_names, hellbourne_player_names ):
     with _connect() as connection:
-        legion_team_id = _select_or_insert_team( connection, legion_player_names )
-        hellbourne_team_id = _select_or_insert_team( connection, hellbourne_player_names )
+        legion_player_ids = [ _select_player_id( connection, name ) for name in legion_player_names ]
+        hellbourne_player_ids = [ _select_player_id( connection, name ) for name in hellbourne_player_names ]
+        player_ids = legion_player_ids + hellbourne_player_ids
+        assert None not in player_ids
+        assert len( player_ids ) == len( set( player_ids ) )
+
+        legion_team_id = _select_or_insert_team( connection, legion_player_ids )
+        hellbourne_team_id = _select_or_insert_team( connection, hellbourne_player_ids )
         return connection.execute( """
             INSERT INTO matches ( legion_team_id, hellbourne_team_id ) VALUES ( :legion_team_id, :hellbourne_team_id )
         """, {
