@@ -186,8 +186,8 @@ def _select_team_info( connection, team_id ):
     }
 
 def _convert_raw_tally( connection, raw_tally ):
-    ( legion_team_id, hellbourne_team_id ) = connection.execute( """
-        SELECT legion_team_id, hellbourne_team_id FROM matches
+    ( legion_team_id, hellbourne_team_id, last_played_at ) = connection.execute( """
+        SELECT legion_team_id, hellbourne_team_id, played_at FROM matches
         WHERE min( legion_team_id, hellbourne_team_id ) = :low_team_id
         AND max( legion_team_id, hellbourne_team_id ) = :high_team_id
         ORDER BY played_at DESC, id DESC
@@ -202,6 +202,7 @@ def _convert_raw_tally( connection, raw_tally ):
         "legion_win_count": raw_tally[ "low_win_count" ] if raw_tally[ "low_team_id" ] == legion_team_id else raw_tally[ "high_win_count" ],
         "hellbourne_win_count": raw_tally[ "low_win_count" ] if raw_tally[ "low_team_id" ] == hellbourne_team_id else raw_tally[ "high_win_count" ],
         "completed_count": raw_tally[ "completed_count" ],
+        "last_played_at": last_played_at,
     }
 
 def select_seated_tallies( player_names ):
