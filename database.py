@@ -106,6 +106,7 @@ def _select_or_insert_team( connection, player_ids ):
     return team_id
 
 def _validate_teams( connection, teams, conditions ):
+    conditions.add( lambda: all( teams ), "cannot_start_empty_teams" )
     legion_player_ids = _select_player_ids( connection, teams[ 0 ] )
     hellbourne_player_ids = _select_player_ids( connection, teams[ 1 ] )
     player_ids = legion_player_ids + hellbourne_player_ids

@@ -272,7 +272,6 @@ def can_start_draft( blockers = None ):
         return False
 
     conditions = utils.Conditions( blockers )
-    conditions.add( lambda: teams.can_draft(), "cannot_start_empty_teams" )
     conditions.add( lambda: sum( 1 for stat in heroes.stats if stat.is_enabled ) > 0, "cannot_start_no_stats" )
     database.validate_teams( teams.collect_names(), conditions )
     return bool( conditions )
