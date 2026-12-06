@@ -47,7 +47,8 @@ END;
 
 CREATE TABLE teams (
     id INTEGER PRIMARY KEY,
-    member_key TEXT NOT NULL UNIQUE
+    member_key TEXT NOT NULL UNIQUE,
+    name TEXT
 );
 
 CREATE TABLE team_players (

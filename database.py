@@ -225,3 +225,24 @@ def select_all_tallies():
             SELECT * FROM tallies
         """ ).fetchall()
         return [ _convert_raw_tally( connection, raw_tally ) for raw_tally in raw_tallies ]
+
+def _select_team_info( connection, team_id ):
+    rows = connection.execute( """
+        SELECT teams.name AS team_name, players.name AS player_name
+        FROM teams
+        JOIN team_players ON team_players.team_id = teams.id
+        JOIN players ON players.id = team_players.player_id
+        WHERE teams.id = :team_id
+        ORDER BY players.name
+    """, {
+        "team_id": team_id,
+    } ).fetchall()
+    if not rows: return None
+    return {
+        "name": rows[ 0 ][ "team_name" ],
+        "player_names": [ row[ "player_name" ] for row in rows ],
+    }
+
+def select_team_info( team_ids ):
+    with _connect() as connection:
+        return [ _select_team_info( connection, team_id ) for team_id in team_ids ]
