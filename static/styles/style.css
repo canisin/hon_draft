@@ -567,7 +567,60 @@ body.show-results #results-panel {
 }
 
 .results-crest {
+    position: relative;
+    display: grid;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+.results-crest-icon {
     height: 220px;
+    transition: filter 0.15s, opacity 0.15s;
+}
+
+.results-crest:hover .results-crest-icon {
+    filter: brightness( 1.15 );
+}
+
+body.winner-legion #results-crest-legion .results-crest-icon,
+body.winner-hellbourne #results-crest-hellbourne .results-crest-icon {
+    filter: drop-shadow( 0 0 12px gold );
+}
+
+body.winner-legion #results-crest-hellbourne .results-crest-icon,
+body.winner-hellbourne #results-crest-legion .results-crest-icon {
+    filter: grayscale( 1 );
+    opacity: 0.5;
+}
+
+.results-crest .tooltip {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX( -50% );
+    margin-top: 6px;
+
+    background: darkslategray;
+    color: white;
+    font-size: 12px;
+    line-height: 1;
+    padding: 5px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+
+    pointer-events: none;
+    z-index: 1;
+}
+
+body:not( .winner-legion, .winner-hellbourne ) .results-crest:hover .tooltip-set-winner,
+body.winner-legion #results-crest-legion:hover .tooltip-clear-winner,
+body.winner-hellbourne #results-crest-hellbourne:hover .tooltip-clear-winner,
+body.winner-legion #results-crest-hellbourne:hover .tooltip-switch-winner,
+body.winner-hellbourne #results-crest-legion:hover .tooltip-switch-winner {
+    display: block;
 }
 
 #results-vs {

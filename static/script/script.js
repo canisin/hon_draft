@@ -296,6 +296,11 @@ function endDraft()
     socketio.emit( "end-draft" );
 };
 
+function clickCrest( team )
+{
+    socketio.emit( "set-winner", team == state.winner ? null : team );
+};
+
 function toggleResultsPanel()
 {
     document.body.classList.toggle( "show-results" );
@@ -482,6 +487,12 @@ function onUpdateState( newState )
     if ( state.active_team )
     {
         document.body.classList.add( `active-team-${ state.active_team }` );
+    }
+
+    document.body.classList.remove( ...Array.from( document.body.classList ).filter( cls => cls.startsWith( "winner-" ) ) );
+    if ( state.winner )
+    {
+        document.body.classList.add( `winner-${ state.winner }` );
     }
 
     document.body.classList.toggle( "client-team-active", isClientTeamActive() );
