@@ -11,28 +11,38 @@ CREATE TABLE aliases (
     player_id INTEGER NOT NULL REFERENCES players( id )
 );
 
-CREATE TRIGGER aliases_insert_name_key_clash BEFORE INSERT ON aliases
-WHEN EXISTS ( SELECT 1 FROM players WHERE name_key = NEW.alias_key )
+CREATE TRIGGER players_insert_trigger BEFORE INSERT ON players
 BEGIN
-    SELECT RAISE( ABORT, 'alias key clashes with a player name key' );
+    SELECT RAISE( ABORT, 'player name is empty' )
+    WHERE NEW.name_key = '';
+    SELECT RAISE( ABORT, 'player name already exists' )
+    WHERE EXISTS ( SELECT 1 FROM players WHERE name_key = NEW.name_key );
+    SELECT RAISE( ABORT, 'player name already exists as an alias' )
+    WHERE EXISTS ( SELECT 1 FROM aliases WHERE alias_key = NEW.name_key );
 END;
 
-CREATE TRIGGER aliases_update_name_key_clash BEFORE UPDATE OF alias_key ON aliases
-WHEN EXISTS ( SELECT 1 FROM players WHERE name_key = NEW.alias_key )
+CREATE TRIGGER players_update_name_key_trigger BEFORE UPDATE OF name_key ON players
 BEGIN
-    SELECT RAISE( ABORT, 'alias key clashes with a player name key' );
+    SELECT RAISE( ABORT, 'player name already exists as an alias' )
+    WHERE EXISTS ( SELECT 1 FROM aliases WHERE alias_key = NEW.name_key );
 END;
 
-CREATE TRIGGER players_insert_alias_key_clash BEFORE INSERT ON players
-WHEN EXISTS ( SELECT 1 FROM aliases WHERE alias_key = NEW.name_key )
+CREATE TRIGGER aliases_insert_trigger BEFORE INSERT ON aliases
 BEGIN
-    SELECT RAISE( ABORT, 'player name key clashes with an alias key' );
+    SELECT RAISE( ABORT, 'player name not found' )
+    WHERE NEW.player_id IS NULL;
+    SELECT RAISE( ABORT, 'alias is empty' )
+    WHERE NEW.alias_key = '';
+    SELECT RAISE( ABORT, 'alias already exists' )
+    WHERE EXISTS ( SELECT 1 FROM aliases WHERE alias_key = NEW.alias_key );
+    SELECT RAISE( ABORT, 'alias already exists as a player name' )
+    WHERE EXISTS ( SELECT 1 FROM players WHERE name_key = NEW.alias_key );
 END;
 
-CREATE TRIGGER players_update_alias_key_clash BEFORE UPDATE OF name_key ON players
-WHEN EXISTS ( SELECT 1 FROM aliases WHERE alias_key = NEW.name_key )
+CREATE TRIGGER aliases_update_alias_key_trigger BEFORE UPDATE OF alias_key ON aliases
 BEGIN
-    SELECT RAISE( ABORT, 'player name key clashes with an alias key' );
+    SELECT RAISE( ABORT, 'alias already exists as a player name' )
+    WHERE EXISTS ( SELECT 1 FROM players WHERE name_key = NEW.alias_key );
 END;
 
 CREATE TABLE teams (
