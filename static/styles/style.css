@@ -549,9 +549,7 @@ body.show-results .stat {
     position: absolute;
     inset: 0;
     display: grid;
-    grid-auto-flow: column;
     place-content: center;
-    align-items: end;
     translate: 0 50px;
     visibility: hidden;
     opacity: 0;
@@ -564,6 +562,35 @@ body.show-results #results-panel {
     visibility: visible;
     opacity: 1;
     transition-delay: var( --results-fade-duration );
+}
+
+#results-crests {
+    position: relative;
+    display: grid;
+    grid-auto-flow: column;
+    align-items: end;
+}
+
+#results-reminder {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    translate: -50% 0;
+    margin-top: 40px;
+
+    padding: 8px 24px;
+    background: rgba( 0, 0, 0, 0.5 );
+    border-block: 1px solid #a0753a;
+    color: orange;
+    font-size: 14px;
+    font-weight: bold;
+    white-space: nowrap;
+    text-align: center;
+}
+
+body.phase-match_in_progress #results-reminder {
+    display: block;
 }
 
 .results-crest {

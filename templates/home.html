@@ -165,21 +165,27 @@
         </div>
         {% endfor %}
         <div id="results-panel">
-            <button class="results-crest" id="results-crest-legion" onClick="clickCrest( 'legion' )">
-                <img class="results-crest-icon" src="/static/images/team-legion.png" />
-                <span class="tooltip tooltip-set-winner">Click to set the Legion as the winner</span>
-                <span class="tooltip tooltip-switch-winner">Click to set the Legion as the winner instead</span>
-                <span class="tooltip tooltip-clear-winner">Click to clear the winner</span>
-            </button>
-            <div id="results-vs">
-                <img id="results-vs-icon" src="/static/images/vs.png" />
+            <div id="results-crests">
+                <button class="results-crest" id="results-crest-legion" onClick="clickCrest( 'legion' )">
+                    <img class="results-crest-icon" src="/static/images/team-legion.png" />
+                    <span class="tooltip tooltip-set-winner">Click to set the Legion as the winner</span>
+                    <span class="tooltip tooltip-switch-winner">Click to set the Legion as the winner instead</span>
+                    <span class="tooltip tooltip-clear-winner">Click to clear the winner</span>
+                </button>
+                <div id="results-vs">
+                    <img id="results-vs-icon" src="/static/images/vs.png" />
+                </div>
+                <button class="results-crest" id="results-crest-hellbourne" onClick="clickCrest( 'hellbourne' )">
+                    <img class="results-crest-icon" src="/static/images/team-hellbourne.png" />
+                    <span class="tooltip tooltip-set-winner">Click to set the Hellbourne as the winner</span>
+                    <span class="tooltip tooltip-switch-winner">Click to set the Hellbourne as the winner instead</span>
+                    <span class="tooltip tooltip-clear-winner">Click to clear the winner</span>
+                </button>
+                <div id="results-reminder">
+                    <div>Let's get it on!</div>
+                    <div>Switch to the game client, then come back here and click the winner's crest.</div>
+                </div>
             </div>
-            <button class="results-crest" id="results-crest-hellbourne" onClick="clickCrest( 'hellbourne' )">
-                <img class="results-crest-icon" src="/static/images/team-hellbourne.png" />
-                <span class="tooltip tooltip-set-winner">Click to set the Hellbourne as the winner</span>
-                <span class="tooltip tooltip-switch-winner">Click to set the Hellbourne as the winner instead</span>
-                <span class="tooltip tooltip-clear-winner">Click to clear the winner</span>
-            </button>
         </div>
     </div>
     <div class="inner-margin"></div>
