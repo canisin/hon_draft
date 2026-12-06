@@ -358,7 +358,7 @@ function setDraftMode()
 
 function setTeamStatus( team )
 {
-    let teamDiv = document.getElementById( team );
+    let teamDiv = document.getElementById( `${ team }-header` );
     let title = teamDiv.getElementsByClassName( "team-status-label" )[ 0 ];
     let subtitle = teamDiv.getElementsByClassName( "team-status-subtitle" )[ 0 ];
 
@@ -890,7 +890,7 @@ function updateSlot( team, index, player )
     }
     else
     {
-        heroName.textContent = "None";
+        heroName.textContent = "";
         heroIcon.src = `/static/images/hero-none.png`;
     }
 };
@@ -1126,6 +1126,19 @@ function onUpdateTeams( newTeams )
     }
 };
 socketio.on( "update-teams", onUpdateTeams );
+
+let tallies = null;
+function onUpdateTallies( newTallies )
+{
+    console.log( "updating tallies" );
+    tallies = newTallies;
+    for ( let team of [ "legion", "hellbourne" ] )
+    {
+        let tally = document.getElementById( `${ team }-tally` );
+        tally.textContent = tallies.current ? tallies.current[ `${ team }_win_count` ] : "–";
+    }
+};
+socketio.on( "update-tallies", onUpdateTallies );
 
 function getTimestamp()
 {

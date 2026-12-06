@@ -1,37 +1,13 @@
 {% extends 'base.html' %}
 {% block content %}
-<div class="header">
-    <div id="phase"></div>
-    <div id="timer-row">
-        <div id="countdown-container">
-            <div id="countdown">0</div>
-            <div id="countdown-controls">
-                <button id="pause-timer-button" onClick="pauseTimer()">
-                    <img src="/static/images/circle-pause.svg" alt="Pause" /><span class="tooltip">Pause timer</span>
-                </button>
-                <button id="resume-timer-button" onClick="resumeTimer()">
-                    <img src="/static/images/circle-play.svg" alt="Resume" /><span class="tooltip">Resume timer</span>
-                </button>
-                <button id="extend-timer-button" onClick="extendTimer()">
-                    <img src="/static/images/clock-plus.svg" alt="Extend" /><span class="tooltip">Extend timer by {{ timer_extension }} s</span>
-                </button>
-            </div>
-        </div>
-        <button id="results-toggle-button" onClick="toggleResultsPanel()">
-            <span id="results-toggle-show-pool">Show Pool</span>
-            <span id="results-toggle-show-results">Show Results</span>
-        </button>
+{% macro team_header( name ) %}
+<div class="team-header" id="{{ name }}-header">
+    <div class="team-header-crest">
+        <img class="team-header-icon" src="/static/images/team-{{ name }}.png" />
+        <div class="team-header-tally team-{{ name }}" id="{{ name }}-tally">–</div>
     </div>
-    <button id="draft-mode-button" onClick="toggleReverseDraft()"></button>
-</div>
-
-{% macro team( name ) %}
-<div class="team" id="{{ name }}">
-    <div class="team-header">
-        <div class="team-header-icon-name">
-            <img class="team-header-icon" src="/static/images/team-{{ name }}.png" />
-            <div class="team-header-name team-name team-{{ name }}">{{ name }}</div>
-        </div>
+    <div class="team-header-label">
+        <div class="team-header-name team-name team-{{ name }}">{{ name }}</div>
         <div class="first-ban">
             <input type="checkbox" class="first-ban-checkbox" id="{{ name }}-first-ban-checkbox"
                    onClick="clickFirstBan( '{{ name }}' )" />
@@ -49,6 +25,11 @@
         </div>
         <div class="team-status-subtitle"></div>
     </div>
+</div>
+{% endmacro %}
+
+{% macro team( name ) %}
+<div class="team" id="{{ name }}">
     <div class="team-slots">
         {% for index in range( team_size ) %}
         <div class="slot" id="{{ name }}-{{ index }}"
@@ -122,10 +103,34 @@
     </summary>
     <div id="settings-panel"></div>
 </details>
-<div class="main">
-    <div class="outer-margin"></div>
+<div class="board">
+    {{ team_header( "legion" ) }}
+    <div class="header">
+        <div id="phase"></div>
+        <div id="timer-row">
+            <div id="countdown-container">
+                <div id="countdown">0</div>
+                <div id="countdown-controls">
+                    <button id="pause-timer-button" onClick="pauseTimer()">
+                        <img src="/static/images/circle-pause.svg" alt="Pause" /><span class="tooltip">Pause timer</span>
+                    </button>
+                    <button id="resume-timer-button" onClick="resumeTimer()">
+                        <img src="/static/images/circle-play.svg" alt="Resume" /><span class="tooltip">Resume timer</span>
+                    </button>
+                    <button id="extend-timer-button" onClick="extendTimer()">
+                        <img src="/static/images/clock-plus.svg" alt="Extend" /><span class="tooltip">Extend timer by {{ timer_extension }} s</span>
+                    </button>
+                </div>
+            </div>
+            <button id="results-toggle-button" onClick="toggleResultsPanel()">
+                <span id="results-toggle-show-pool">Show Pool</span>
+                <span id="results-toggle-show-results">Show Results</span>
+            </button>
+        </div>
+        <button id="draft-mode-button" onClick="toggleReverseDraft()"></button>
+    </div>
+    {{ team_header( "hellbourne" ) }}
     {{ team( "legion" ) }}
-    <div class="inner-margin"></div>
     <div class="heroes">
         {% for stat, stat_name in [ ( "agi", "agility" ), ( "int", "intelligence" ), ( "str", "strength" ) ] %}
         <div class="stat" id="{{ stat }}">
@@ -188,29 +193,27 @@
             </div>
         </div>
     </div>
-    <div class="inner-margin"></div>
     {{ team( "hellbourne" ) }}
-    <div class="outer-margin"></div>
-</div>
-<div class="draft-controls">
-    <button id="start-draft-button" onClick="startDraft()">
-        Start Draft
-        <span class="tooltip" id="start-draft-blockers"></span>
-    </button>
-    <button id="cancel-draft-button" onClick="cancelDraft()">Cancel Draft</button>
-    <button id="end-draft-button" onClick="endDraft()">End Draft</button>
-</div>
-<div class="chat-area">
-    <div class="messages">
-        <div id="message-log"></div>
-        <form id="message-form">
-            <input type="text" id="message-input" />
-            <input type="submit" id="message-button" value="Send" />
-        </form>
+    <div class="draft-controls">
+        <button id="start-draft-button" onClick="startDraft()">
+            Start Draft
+            <span class="tooltip" id="start-draft-blockers"></span>
+        </button>
+        <button id="cancel-draft-button" onClick="cancelDraft()">Cancel Draft</button>
+        <button id="end-draft-button" onClick="endDraft()">End Draft</button>
     </div>
-    <div class="players">
-        <div class="players-header">Players</div>
-        <div id="players-list"></div>
+    <div class="chat-area">
+        <div class="messages">
+            <div id="message-log"></div>
+            <form id="message-form">
+                <input type="text" id="message-input" />
+                <input type="submit" id="message-button" value="Send" />
+            </form>
+        </div>
+        <div class="players">
+            <div class="players-header">Players</div>
+            <div id="players-list"></div>
+        </div>
     </div>
 </div>
 
