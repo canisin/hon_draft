@@ -75,6 +75,9 @@ class Team:
         if self == legion: return hellbourne
         if self == hellbourne: return legion
 
+    def collect_names( self ):
+        return [ player.name for player in self.players if player ]
+
     def serialize( self ):
         return [ player.id if player else None for player in self.players ]
 
@@ -111,6 +114,9 @@ def get( team ):
 
 def can_draft():
     return not any( team.is_empty() for team in teams )
+
+def collect_names():
+    return ( legion.collect_names(), hellbourne.collect_names() )
 
 def serialize():
     return { team.name: team.serialize() for team in teams }
