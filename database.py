@@ -12,6 +12,7 @@ schema_path = "schema.sql"
 @contextmanager
 def _connect():
     connection = sqlite3.connect( database_path, autocommit = True )
+    connection.row_factory = sqlite3.Row
     try:
         connection.execute( "PRAGMA foreign_keys = ON" )
         connection.execute( "BEGIN" )
@@ -144,3 +145,82 @@ def update_match_winner( match_id, team ):
             "match_id": match_id,
         } ).rowcount
         assert rowcount == 1
+
+def select_tally( teams ):
+    with _connect() as connection:
+        legion_player_ids = _select_player_ids( connection, teams[ 0 ] )
+        hellbourne_player_ids = _select_player_ids( connection, teams[ 1 ] )
+        if None in legion_player_ids + hellbourne_player_ids:
+            return None
+
+        row = connection.execute( """
+            SELECT
+                CASE WHEN low_team_id = :legion_team_id THEN low_win_count ELSE high_win_count END AS legion_win_count,
+                CASE WHEN low_team_id = :legion_team_id THEN high_win_count ELSE low_win_count END AS hellbourne_win_count,
+                completed_count
+            FROM tallies
+            WHERE low_team_id = min( :legion_team_id, :hellbourne_team_id )
+            AND high_team_id = max( :legion_team_id, :hellbourne_team_id )
+        """, {
+            "legion_team_id": _select_team_id( connection, _make_member_key( legion_player_ids ) ),
+            "hellbourne_team_id": _select_team_id( connection, _make_member_key( hellbourne_player_ids ) ),
+        } ).fetchone()
+        return dict( row ) if row else None
+
+def _convert_raw_tally( connection, raw_tally ):
+    sides = connection.execute( """
+        SELECT legion_team_id, hellbourne_team_id FROM matches
+        WHERE min( legion_team_id, hellbourne_team_id ) = :low_team_id
+        AND max( legion_team_id, hellbourne_team_id ) = :high_team_id
+        ORDER BY played_at DESC, id DESC
+        LIMIT 1
+    """, {
+        "low_team_id": raw_tally[ "low_team_id" ],
+        "high_team_id": raw_tally[ "high_team_id" ],
+    } ).fetchone()
+    return {
+        "legion_team_id": sides[ "legion_team_id" ],
+        "hellbourne_team_id": sides[ "hellbourne_team_id" ],
+        "legion_win_count": raw_tally[ "low_win_count" ] if raw_tally[ "low_team_id" ] == sides[ "legion_team_id" ] else raw_tally[ "high_win_count" ],
+        "hellbourne_win_count": raw_tally[ "low_win_count" ] if raw_tally[ "low_team_id" ] == sides[ "hellbourne_team_id" ] else raw_tally[ "high_win_count" ],
+        "completed_count": raw_tally[ "completed_count" ],
+    }
+
+def select_seated_tallies( player_names ):
+    with _connect() as connection:
+        player_ids = _select_player_ids( connection, player_names )
+        if None in player_ids or len( player_ids ) != len( set( player_ids ) ):
+            return []
+
+        connection.execute( """
+            CREATE TEMP TABLE seated_players ( player_id INTEGER PRIMARY KEY )
+        """ )
+        connection.executemany( """
+            INSERT INTO seated_players ( player_id ) VALUES ( :player_id )
+        """, [ {
+            "player_id": player_id,
+        } for player_id in player_ids ] )
+
+        raw_tallies = connection.execute( """
+            WITH seated_teams AS (
+                SELECT team_id, count( * ) AS player_count
+                FROM team_players
+                GROUP BY team_id
+                HAVING count( * ) = sum( player_id IN ( SELECT player_id FROM seated_players ) )
+            )
+            SELECT tallies.*
+            FROM tallies
+            JOIN seated_teams AS low_team ON low_team.team_id = tallies.low_team_id
+            JOIN seated_teams AS high_team ON high_team.team_id = tallies.high_team_id
+            WHERE low_team.player_count + high_team.player_count = :player_count
+        """, {
+            "player_count": len( player_ids ),
+        } ).fetchall()
+        return [ _convert_raw_tally( connection, raw_tally ) for raw_tally in raw_tallies ]
+
+def select_all_tallies():
+    with _connect() as connection:
+        raw_tallies = connection.execute( """
+            SELECT * FROM tallies
+        """ ).fetchall()
+        return [ _convert_raw_tally( connection, raw_tally ) for raw_tally in raw_tallies ]
