@@ -6,6 +6,7 @@ import sockets
 import draft
 import utils
 import dice
+import database
 
 commands = []
 
@@ -25,6 +26,18 @@ def set_name( player, name ):
     if not name: return
     # tell the client to make a request to set the cookie
     emit( "set-name", name )
+
+@command( "player", "adds a player with the given name" )
+def add_player( player, name ):
+    database.insert_player( name )
+    sockets.message( "add_player", player = player.id, name = name ).emit()
+
+@command( "alias", "adds an alias<br><b>/alias player</b> adds your current name as an alias for <i>player</i><br><b>/alias player, alias</b> adds <i>alias</i> as an alias for <i>player</i>" )
+def add_alias( player, parameters ):
+    ( name, separator, alias ) = parameters.partition( "," )
+    alias = alias if separator else player.name
+    database.insert_alias( alias, name )
+    sockets.message( "add_alias", player = player.id, alias = alias, name = name ).emit()
 
 @command( "reset", "resets the server" )
 def reset_server( player, parameters ):

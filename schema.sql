@@ -2,12 +2,12 @@
 CREATE TABLE players (
     id INTEGER PRIMARY KEY,
     name TEXT NOT NULL,
-    name_key TEXT NOT NULL UNIQUE,
+    name_key TEXT NOT NULL UNIQUE CHECK ( name_key != '' ),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE aliases (
-    alias_key TEXT PRIMARY KEY,
+    alias_key TEXT PRIMARY KEY CHECK ( alias_key != '' ),
     player_id INTEGER NOT NULL REFERENCES players( id )
 );
 

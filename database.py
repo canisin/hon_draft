@@ -56,7 +56,7 @@ def insert_player( name ):
         return connection.execute( """
             INSERT INTO players ( name, name_key ) VALUES ( :name, :name_key )
         """, {
-            "name": name,
+            "name": name.strip(),
             "name_key": _make_name_key( name ),
         } ).lastrowid
 

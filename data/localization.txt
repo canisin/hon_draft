@@ -100,6 +100,8 @@ player_disconnect:          #player has disconnected.
 player_reconnect:           #player has reconnected.
 player_left:                #player left.
 player_removed:             #player has been removed.
+add_player:                 #player has added [[ escapeHtml( @name ) ]] as a player.
+add_alias:                  #player has added [[ escapeHtml( @alias ) ]] as an alias of [[ escapeHtml( @name ) ]].
 
 dice_help:                  Example dice rolls: "d100", "1d4 + 1", "3d6 - 1d8"
 dice_error:                 <span style="color:red">Invalid dice expression.</span>
