@@ -110,8 +110,12 @@ class Conditions:
         self.result = True
         self.blockers = blockers
 
+    def should_stop( self ):
+        if self.blockers is not None: return False
+        return not self.result
+
     def add( self, condition, description ):
-        if self.blockers is None and self.result is False: return
+        if self.should_stop(): return
         if not condition():
             self.result = False
             if self.blockers is not None:

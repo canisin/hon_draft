@@ -21,6 +21,7 @@ class Player:
         self.name = name
         sockets.emit_update_player( self )
         sockets.message( "name_change", player = self.id, old_name = old_name ).emit()
+        sockets.emit_update_can_start_draft()
 
     def set_team( self, team, index = None ):
         self.team.remove_player( self )

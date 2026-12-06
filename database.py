@@ -95,13 +95,25 @@ def _select_or_insert_team( connection, player_ids ):
     } for player_id in player_ids ] )
     return team_id
 
+def _validate_teams( connection, legion_player_names, hellbourne_player_names, conditions ):
+    if conditions.should_stop(): return
+    legion_player_ids = [ _select_player_id( connection, name ) for name in legion_player_names ]
+    hellbourne_player_ids = [ _select_player_id( connection, name ) for name in hellbourne_player_names ]
+    player_ids = legion_player_ids + hellbourne_player_ids
+    conditions.add( lambda: None not in player_ids, "cannot_start_unknown_players" )
+    known_ids = [ player_id for player_id in player_ids if player_id is not None ]
+    conditions.add( lambda: len( known_ids ) == len( set( known_ids ) ), "cannot_start_duplicate_players" )
+    return ( legion_player_ids, hellbourne_player_ids )
+
+def validate_teams( legion_player_names, hellbourne_player_names, conditions ):
+    with _connect() as connection:
+        _validate_teams( connection, legion_player_names, hellbourne_player_names, conditions )
+
 def insert_match( legion_player_names, hellbourne_player_names ):
     with _connect() as connection:
-        legion_player_ids = [ _select_player_id( connection, name ) for name in legion_player_names ]
-        hellbourne_player_ids = [ _select_player_id( connection, name ) for name in hellbourne_player_names ]
-        player_ids = legion_player_ids + hellbourne_player_ids
-        assert None not in player_ids
-        assert len( player_ids ) == len( set( player_ids ) )
+        conditions = utils.Conditions()
+        legion_player_ids, hellbourne_player_ids = _validate_teams( connection, legion_player_names, hellbourne_player_names, conditions )
+        assert conditions
 
         legion_team_id = _select_or_insert_team( connection, legion_player_ids )
         hellbourne_team_id = _select_or_insert_team( connection, hellbourne_player_ids )

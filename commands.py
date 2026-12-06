@@ -31,6 +31,7 @@ def set_name( player, name ):
 def add_player( player, name ):
     database.insert_player( name )
     sockets.message( "add_player", player = player.id, name = name ).emit()
+    sockets.emit_update_can_start_draft()
 
 @command( "alias", "adds an alias<br><b>/alias player</b> adds your current name as an alias for <i>player</i><br><b>/alias player, alias</b> adds <i>alias</i> as an alias for <i>player</i>" )
 def add_alias( player, parameters ):
@@ -38,6 +39,7 @@ def add_alias( player, parameters ):
     alias = alias if separator else player.name
     database.insert_alias( alias, name )
     sockets.message( "add_alias", player = player.id, alias = alias, name = name ).emit()
+    sockets.emit_update_can_start_draft()
 
 @command( "reset", "resets the server" )
 def reset_server( player, parameters ):

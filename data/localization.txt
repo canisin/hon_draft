@@ -61,6 +61,8 @@ start_draft_classic:        #player has started the draft!
 start_draft_reverse:        #player has started the <span style="color: deeppink">Reverse Draft</span>!
 cannot_start_empty_teams:   Teams are empty
 cannot_start_no_stats:      All stats are disabled
+cannot_start_unknown_players: Unrecognized players
+cannot_start_duplicate_players: Duplicate players
 cancel_draft:               #player has cancelled the draft!
 end_draft:                  #player has ended the draft!
 set_winner:                 #player has set #team as the winner.
