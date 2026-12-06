@@ -51,6 +51,9 @@ def _select_player_id( connection, name ):
     } ).fetchone()
     return row[ 0 ] if row else None
 
+def _select_player_ids( connection, names ):
+    return [ _select_player_id( connection, name ) for name in names ]
+
 def insert_player( name ):
     with _connect() as connection:
         return connection.execute( """
@@ -71,16 +74,22 @@ def insert_alias( alias, player_name ):
             "name_key": _make_name_key( player_name ),
         } )
 
-def _select_or_insert_team( connection, player_ids ):
-    member_key = ",".join( str( player_id ) for player_id in sorted( player_ids ) )
+def _make_member_key( player_ids ):
+    return ",".join( str( player_id ) for player_id in sorted( player_ids ) )
 
+def _select_team_id( connection, member_key ):
     row = connection.execute( """
         SELECT id FROM teams WHERE member_key = :member_key
     """, {
         "member_key": member_key,
     } ).fetchone()
-    if row:
-        return row[ 0 ]
+    return row[ 0 ] if row else None
+
+def _select_or_insert_team( connection, player_ids ):
+    member_key = _make_member_key( player_ids )
+    team_id = _select_team_id( connection, member_key )
+    if team_id is not None:
+        return team_id
 
     team_id = connection.execute( """
         INSERT INTO teams ( member_key ) VALUES ( :member_key )
@@ -96,8 +105,8 @@ def _select_or_insert_team( connection, player_ids ):
     return team_id
 
 def _validate_teams( connection, teams, conditions ):
-    legion_player_ids = [ _select_player_id( connection, name ) for name in teams[ 0 ] ]
-    hellbourne_player_ids = [ _select_player_id( connection, name ) for name in teams[ 1 ] ]
+    legion_player_ids = _select_player_ids( connection, teams[ 0 ] )
+    hellbourne_player_ids = _select_player_ids( connection, teams[ 1 ] )
     player_ids = legion_player_ids + hellbourne_player_ids
     conditions.add( lambda: None not in player_ids, "cannot_start_unknown_players" )
     known_ids = [ player_id for player_id in player_ids if player_id is not None ]
