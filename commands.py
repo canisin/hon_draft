@@ -1,5 +1,6 @@
 from flask import request
 from flask_socketio import emit
+import traceback
 
 import sockets
 import draft
@@ -54,6 +55,10 @@ def try_dispatch( player, message ):
 def dispatch( player, command, parameters ):
     function = next( ( function for _command, help, function in commands if _command == command ), None )
     if not function:
-            sockets.message( "unrecognized_command" ).emit( to = request.sid )
-            return
-    function( player, parameters )
+        sockets.message( "unrecognized_command" ).emit( to = request.sid )
+        return
+    try:
+        function( player, parameters )
+    except Exception as exception:
+        utils.log( f"Error handling command '{ command }':\n{ traceback.format_exc() }" )
+        sockets.message( "command_exception", exception = str( exception ) ).emit( to = request.sid )
