@@ -15,6 +15,7 @@ error:                      <span style="color: red">@error</span>
 
 player:                     <span class="team-[[ players[ @player ].team ]]">[[ escapeHtml( players[ @player ].name ) ]]</span>
 other_player:               [[ localize( "player", { player: @other_player } ) ]]
+cannot_rename_seated:       <span style="color: red">You cannot change your name while seated during a draft.</span>
 name_change:                <span class="team-[[ players[ @player ].team ]]">[[ escapeHtml( @old_name ) ]]</span> changed name to #player.
 hero:                       <span class="stat-[[ findHero( @hero ).stat ]]">[[ findHero( @hero ).name ]]</span>
 team:                       <span class="team-name team-[[ @team ]]">The [[ @team ]]</span>

@@ -36,6 +36,9 @@ class Player:
     def is_observer( self ):
         return self.team is teams.observers
 
+    def is_seated( self ):
+        return self.team in teams.teams
+
     def set_disconnected( self, is_disconnected ):
         self.is_disconnected = is_disconnected
         if is_disconnected:

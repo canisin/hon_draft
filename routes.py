@@ -4,6 +4,7 @@ from app import app
 import players
 import utils
 import draft
+import sockets
 
 @app.route( "/" )
 def home():
@@ -25,6 +26,9 @@ def name():
     utils.log( f"name request: id: { id }, name: '{ name }'" )
     if not name: return ""
     player = players.get( id )
+    if player.is_seated() and draft.phase != draft.Phase.lobby:
+        sockets.message( "cannot_rename_seated" ).emit( to = player.session_id )
+        return ""
     player.set_name( name )
     session[ "name" ] = name
     return ""
