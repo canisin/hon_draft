@@ -168,8 +168,25 @@ def select_tally( teams ):
         } ).fetchone()
         return dict( row ) if row else None
 
+def _select_team_info( connection, team_id ):
+    rows = connection.execute( """
+        SELECT teams.name AS team_name, players.name AS player_name
+        FROM teams
+        JOIN team_players ON team_players.team_id = teams.id
+        JOIN players ON players.id = team_players.player_id
+        WHERE teams.id = :team_id
+        ORDER BY players.name
+    """, {
+        "team_id": team_id,
+    } ).fetchall()
+    if not rows: return None
+    return {
+        "name": rows[ 0 ][ "team_name" ],
+        "player_names": [ row[ "player_name" ] for row in rows ],
+    }
+
 def _convert_raw_tally( connection, raw_tally ):
-    sides = connection.execute( """
+    ( legion_team_id, hellbourne_team_id ) = connection.execute( """
         SELECT legion_team_id, hellbourne_team_id FROM matches
         WHERE min( legion_team_id, hellbourne_team_id ) = :low_team_id
         AND max( legion_team_id, hellbourne_team_id ) = :high_team_id
@@ -180,10 +197,10 @@ def _convert_raw_tally( connection, raw_tally ):
         "high_team_id": raw_tally[ "high_team_id" ],
     } ).fetchone()
     return {
-        "legion_team_id": sides[ "legion_team_id" ],
-        "hellbourne_team_id": sides[ "hellbourne_team_id" ],
-        "legion_win_count": raw_tally[ "low_win_count" ] if raw_tally[ "low_team_id" ] == sides[ "legion_team_id" ] else raw_tally[ "high_win_count" ],
-        "hellbourne_win_count": raw_tally[ "low_win_count" ] if raw_tally[ "low_team_id" ] == sides[ "hellbourne_team_id" ] else raw_tally[ "high_win_count" ],
+        "legion_team": _select_team_info( connection, legion_team_id ),
+        "hellbourne_team": _select_team_info( connection, hellbourne_team_id ),
+        "legion_win_count": raw_tally[ "low_win_count" ] if raw_tally[ "low_team_id" ] == legion_team_id else raw_tally[ "high_win_count" ],
+        "hellbourne_win_count": raw_tally[ "low_win_count" ] if raw_tally[ "low_team_id" ] == hellbourne_team_id else raw_tally[ "high_win_count" ],
         "completed_count": raw_tally[ "completed_count" ],
     }
 
@@ -225,24 +242,3 @@ def select_all_tallies():
             SELECT * FROM tallies
         """ ).fetchall()
         return [ _convert_raw_tally( connection, raw_tally ) for raw_tally in raw_tallies ]
-
-def _select_team_info( connection, team_id ):
-    rows = connection.execute( """
-        SELECT teams.name AS team_name, players.name AS player_name
-        FROM teams
-        JOIN team_players ON team_players.team_id = teams.id
-        JOIN players ON players.id = team_players.player_id
-        WHERE teams.id = :team_id
-        ORDER BY players.name
-    """, {
-        "team_id": team_id,
-    } ).fetchall()
-    if not rows: return None
-    return {
-        "name": rows[ 0 ][ "team_name" ],
-        "player_names": [ row[ "player_name" ] for row in rows ],
-    }
-
-def select_team_info( team_ids ):
-    with _connect() as connection:
-        return [ _select_team_info( connection, team_id ) for team_id in team_ids ]

@@ -283,6 +283,16 @@ def serialize_can_start_draft():
         "blockers": blockers,
     }
 
+def serialize_tallies():
+    ( legion_player_names, hellbourne_player_names ) = teams.collect_names()
+    return {
+        "current": database.select_tally( ( legion_player_names, hellbourne_player_names ) ),
+        "seated": database.select_seated_tallies( legion_player_names + hellbourne_player_names ),
+    }
+
+def serialize_all_tallies():
+    return database.select_all_tallies()
+
 def start_draft( player ):
     if not can_start_draft():
         return
@@ -423,6 +433,8 @@ def complete_draft():
     global match_id
     match_id = database.insert_match( teams.collect_names() )
     utils.log( f"recorded match { match_id }" )
+    sockets.emit_update_tallies()
+    sockets.emit_update_all_tallies()
 
 def set_winner( player, team ):
     global winner
@@ -435,6 +447,8 @@ def set_winner( player, team ):
 
     database.update_match_winner( match_id, team )
     winner = team
+    sockets.emit_update_tallies()
+    sockets.emit_update_all_tallies()
     if phase == Phase.match_in_progress:
         set_phase( Phase.results, 0, None )
     else:

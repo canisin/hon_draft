@@ -50,6 +50,13 @@ def emit_update_players( **kwargs ):
 def emit_update_teams( **kwargs ):
     socketio.emit( "update-teams", teams.serialize(), **kwargs )
     emit_update_can_start_draft( **kwargs )
+    emit_update_tallies( **kwargs )
+
+def emit_update_tallies( **kwargs ):
+    socketio.emit( "update-tallies", draft.serialize_tallies(), **kwargs )
+
+def emit_update_all_tallies( **kwargs ):
+    socketio.emit( "update-all-tallies", draft.serialize_all_tallies(), **kwargs )
 
 class _MessageHelper:
     def __init__( self, key, **kwargs ):

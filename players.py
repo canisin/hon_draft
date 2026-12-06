@@ -22,6 +22,7 @@ class Player:
         sockets.emit_update_player( self )
         sockets.message( "name_change", player = self.id, old_name = old_name ).emit()
         sockets.emit_update_can_start_draft()
+        sockets.emit_update_tallies()
 
     def set_team( self, team, index = None ):
         self.team.remove_player( self )
@@ -182,6 +183,7 @@ def connect( id, name, session_id ):
     sockets.emit_update_heroes( to = session_id )
     sockets.emit_update_players( to = session_id )
     sockets.emit_update_teams( to = session_id )
+    sockets.emit_update_all_tallies( to = session_id )
 
     if is_new_player:
         add( player )
