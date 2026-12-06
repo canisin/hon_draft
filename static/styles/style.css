@@ -551,6 +551,7 @@ body.show-results .stat {
     display: grid;
     place-content: center;
     translate: 0 50px;
+    pointer-events: none;
     visibility: hidden;
     opacity: 0;
     transition:
@@ -600,6 +601,7 @@ body.phase-match_in_progress #results-reminder {
     border: none;
     background: none;
     cursor: pointer;
+    pointer-events: auto;
 }
 
 .results-crest-icon {
