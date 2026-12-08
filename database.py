@@ -175,7 +175,7 @@ def _select_team_info( connection, team_id ):
         JOIN team_players ON team_players.team_id = teams.id
         JOIN players ON players.id = team_players.player_id
         WHERE teams.id = :team_id
-        ORDER BY players.name
+        ORDER BY players.name_key
     """, {
         "team_id": team_id,
     } ).fetchall()

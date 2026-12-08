@@ -291,7 +291,10 @@ def serialize_tallies():
     }
 
 def serialize_all_tallies():
-    return database.select_all_tallies()
+    return sorted( database.select_all_tallies(), key = lambda tally: (
+        len( tally[ "legion_team" ][ "player_names" ] ) + len( tally[ "hellbourne_team" ][ "player_names" ] ),
+        tally[ "last_played_at" ],
+    ), reverse = True )
 
 def start_draft( player ):
     if not can_start_draft():

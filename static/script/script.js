@@ -1140,6 +1140,45 @@ function onUpdateTallies( newTallies )
 };
 socketio.on( "update-tallies", onUpdateTallies );
 
+let allTallies = null;
+function onUpdateAllTallies( newAllTallies )
+{
+    console.log( "updating all tallies" );
+    allTallies = newAllTallies;
+
+    let allScoresList = document.getElementById( "all-scores-list" );
+    allScoresList.replaceChildren( ...allTallies.map( createAllScoresRow ) );
+    document.getElementById( "all-scores" ).classList.toggle( "empty", allTallies.length == 0 );
+};
+socketio.on( "update-all-tallies", onUpdateAllTallies );
+
+function getTallyTeamName( team )
+{
+    return team.name ?? team.player_names.join( " & " );
+};
+
+function createAllScoresRow( tally )
+{
+    let row = document.createElement( "div" );
+    row.className = "all-scores-row";
+    row.append(
+        createAllScoresCell( "all-scores-team team-legion", getTallyTeamName( tally.legion_team ) ),
+        createAllScoresCell( "all-scores-score", tally.legion_win_count ),
+        createAllScoresCell( "all-scores-dash", "–" ),
+        createAllScoresCell( "all-scores-score", tally.hellbourne_win_count ),
+        createAllScoresCell( "all-scores-team team-hellbourne", getTallyTeamName( tally.hellbourne_team ) ),
+    );
+    return row;
+};
+
+function createAllScoresCell( className, text )
+{
+    let cell = document.createElement( "div" );
+    cell.className = className;
+    cell.textContent = text;
+    return cell;
+};
+
 function getTimestamp()
 {
     let time = new Date();

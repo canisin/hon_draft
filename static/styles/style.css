@@ -1058,16 +1058,25 @@ body.phase-lobby #start-draft-button.blocked:hover .tooltip {
     top: 10px;
 }
 
-#settings {
+#settings,
+#all-scores {
     position: fixed;
-    left: 10px;
     bottom: 10px;
     border: 2px solid black;
     border-radius: 10px;
     background-color: whitesmoke;
 }
 
-#settings-button {
+#settings {
+    left: 10px;
+}
+
+#all-scores {
+    right: 10px;
+}
+
+#settings-button,
+#all-scores-button {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -1078,21 +1087,82 @@ body.phase-lobby #start-draft-button.blocked:hover .tooltip {
     cursor: default;
 }
 
-#settings-button-icon {
+#settings-button-icon,
+#all-scores-button-icon {
     width: 20px;
     height: 20px;
     background-color: currentColor;
+}
+
+#settings-button-icon {
     mask: url( /static/images/settings.png ) center / contain no-repeat;
 }
 
-#settings[open] #settings-button {
+#all-scores-button-icon {
+    mask: url( /static/images/all-scores.svg ) center / contain no-repeat;
+}
+
+#settings[open] #settings-button,
+#all-scores[open] #all-scores-button {
     background-color: gainsboro;
     border-radius: 8px 8px 0 0;
 }
 
 #settings-button:hover,
-#settings[open] #settings-button:hover {
+#settings[open] #settings-button:hover,
+#all-scores-button:hover,
+#all-scores[open] #all-scores-button:hover {
     background-color: lightgray;
+}
+
+#all-scores-panel {
+    padding: 5px 10px 10px;
+}
+
+#all-scores-empty {
+    font-style: italic;
+}
+
+#all-scores:not( .empty ) #all-scores-empty,
+#all-scores.empty #all-scores-list {
+    display: none;
+}
+
+#all-scores-list {
+    line-height: 1.5;
+    max-height: 20lh;
+    overflow-y: auto;
+}
+
+.all-scores-row {
+    display: grid;
+    grid-template-columns: 150px 3ch 1ch 3ch 150px;
+    justify-content: center;
+    column-gap: 4px;
+    padding-inline: 6px;
+}
+
+.all-scores-row:nth-child( odd ) {
+    background: color-mix( in srgb, black 6%, transparent );
+}
+
+.all-scores-team {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.all-scores-team.team-legion {
+    text-align: right;
+}
+
+.all-scores-team.team-hellbourne {
+    text-align: left;
+}
+
+.all-scores-score,
+.all-scores-dash {
+    text-align: center;
 }
 
 #settings-panel {
