@@ -1201,13 +1201,21 @@ function createScoresRow( tally )
     row.className = "scores-row";
     row.classList.toggle( "current", tally.is_current == true );
     row.append(
-        createScoresCell( "scores-team team-legion", getTallyTeamName( tally.legion_team ) ),
+        createScoresTeamCell( "legion", tally.legion_team ),
         createScoresCell( "scores-score", tally.legion_win_count ),
         createScoresCell( "scores-dash", "–" ),
         createScoresCell( "scores-score", tally.hellbourne_win_count ),
-        createScoresCell( "scores-team team-hellbourne", getTallyTeamName( tally.hellbourne_team ) ),
+        createScoresTeamCell( "hellbourne", tally.hellbourne_team ),
     );
     return row;
+};
+
+function createScoresTeamCell( team, tallyTeam )
+{
+    let cell = document.createElement( "div" );
+    cell.className = `scores-team team-${ team }`;
+    cell.appendChild( createScoresCell( "scores-team-name", getTallyTeamName( tallyTeam ) ) );
+    return cell;
 };
 
 function createScoresCell( className, text )

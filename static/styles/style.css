@@ -1190,22 +1190,29 @@ body:not( .phase-lobby ) #next-game {
     background: color-mix( in srgb, black 6%, transparent );
 }
 
-.scores-row.current {
-    font-weight: bold;
+.scores-team {
+    display: flex;
+    gap: 4px;
 }
 
-.scores-team {
+.scores-team.team-legion {
+    justify-content: flex-end;
+}
+
+.scores-team-name {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.scores-team.team-legion {
-    text-align: right;
+.scores-row.current .scores-team.team-legion::before {
+    content: ">";
+    margin-right: auto;
 }
 
-.scores-team.team-hellbourne {
-    text-align: left;
+.scores-row.current .scores-team.team-hellbourne::after {
+    content: "<";
+    margin-left: auto;
 }
 
 .scores-score,
