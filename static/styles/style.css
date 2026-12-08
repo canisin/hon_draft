@@ -1059,9 +1059,9 @@ body.phase-lobby #start-draft-button.blocked:hover .tooltip {
 }
 
 #settings,
-#all-scores {
+#all-scores,
+#right-panel {
     position: fixed;
-    bottom: 10px;
     border: 2px solid black;
     border-radius: 10px;
     background-color: whitesmoke;
@@ -1069,14 +1069,22 @@ body.phase-lobby #start-draft-button.blocked:hover .tooltip {
 
 #settings {
     left: 10px;
+    bottom: 10px;
 }
 
 #all-scores {
     right: 10px;
+    bottom: 10px;
+}
+
+#right-panel {
+    right: 10px;
+    top: 10px;
 }
 
 #settings-button,
-#all-scores-button {
+#all-scores-button,
+.panel-section-title {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -1085,6 +1093,34 @@ body.phase-lobby #start-draft-button.blocked:hover .tooltip {
     font-size: 18px;
     font-weight: bold;
     cursor: default;
+}
+
+.panel-section-title {
+    background-color: gainsboro;
+    border-radius: 0;
+}
+
+.panel-section:first-child .panel-section-title {
+    border-radius: 8px 8px 0 0;
+}
+
+.panel-section-body {
+    padding: 5px 10px 10px;
+}
+
+body:not( .phase-lobby ) #next-game {
+    display: none;
+}
+
+.next-game-entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+#next-game.seats-full #next-game-format-entry {
+    display: none;
 }
 
 #settings-button-icon,
@@ -1119,22 +1155,30 @@ body.phase-lobby #start-draft-button.blocked:hover .tooltip {
     padding: 5px 10px 10px;
 }
 
-#all-scores-empty {
+#all-scores-panel,
+#right-panel {
+    width: 420px;
+}
+
+.scores-empty {
     font-style: italic;
 }
 
-#all-scores:not( .empty ) #all-scores-empty,
-#all-scores.empty #all-scores-list {
+:not( .empty ) > .scores-empty,
+.empty > .scores-list {
     display: none;
 }
 
-#all-scores-list {
+.scores-list {
     line-height: 1.5;
+}
+
+#all-scores-list {
     max-height: 20lh;
     overflow-y: auto;
 }
 
-.all-scores-row {
+.scores-row {
     display: grid;
     grid-template-columns: 150px 3ch 1ch 3ch 150px;
     justify-content: center;
@@ -1142,26 +1186,30 @@ body.phase-lobby #start-draft-button.blocked:hover .tooltip {
     padding-inline: 6px;
 }
 
-.all-scores-row:nth-child( odd ) {
+.scores-row:nth-child( odd ) {
     background: color-mix( in srgb, black 6%, transparent );
 }
 
-.all-scores-team {
+.scores-row.current {
+    font-weight: bold;
+}
+
+.scores-team {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.all-scores-team.team-legion {
+.scores-team.team-legion {
     text-align: right;
 }
 
-.all-scores-team.team-hellbourne {
+.scores-team.team-hellbourne {
     text-align: left;
 }
 
-.all-scores-score,
-.all-scores-dash {
+.scores-score,
+.scores-dash {
     text-align: center;
 }
 

@@ -285,13 +285,29 @@ def serialize_can_start_draft():
 
 def serialize_tallies():
     ( legion_player_names, hellbourne_player_names ) = teams.collect_names()
+    current = database.select_tally( ( legion_player_names, hellbourne_player_names ) )
+    seated = database.select_seated_tallies( legion_player_names + hellbourne_player_names )
+    if current:
+        current_team_ids = { current[ "legion_team_id" ], current[ "hellbourne_team_id" ] }
+        for tally in seated:
+            if { tally[ "legion_team" ][ "id" ], tally[ "hellbourne_team" ][ "id" ] } == current_team_ids:
+                tally[ "is_current" ] = True
+        del current[ "legion_team_id" ]
+        del current[ "hellbourne_team_id" ]
+    for tally in seated:
+        del tally[ "legion_team" ][ "id" ]
+        del tally[ "hellbourne_team" ][ "id" ]
     return {
-        "current": database.select_tally( ( legion_player_names, hellbourne_player_names ) ),
-        "seated": database.select_seated_tallies( legion_player_names + hellbourne_player_names ),
+        "current": current,
+        "seated": sorted( seated, key = lambda tally: tally[ "last_played_at" ], reverse = True ),
     }
 
 def serialize_all_tallies():
-    return sorted( database.select_all_tallies(), key = lambda tally: (
+    tallies = database.select_all_tallies()
+    for tally in tallies:
+        del tally[ "legion_team" ][ "id" ]
+        del tally[ "hellbourne_team" ][ "id" ]
+    return sorted( tallies, key = lambda tally: (
         len( tally[ "legion_team" ][ "player_names" ] ) + len( tally[ "hellbourne_team" ][ "player_names" ] ),
         tally[ "last_played_at" ],
     ), reverse = True )

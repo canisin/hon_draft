@@ -42,6 +42,8 @@ results:                    [[ localize( state.winner ? "results_winner" : "resu
 results_winner:             [[ state.winner ]] Won
 results_no_winner:          No Result
 
+next_game_format:           <span class="stat-name stat-@stat">No @stat</span>
+
 draft_mode:                 [[ localize( !state.reverse_draft ? "draft_mode_classic" : "draft_mode_reverse" ) ]]
 draft_mode_classic:         Classic Draft
 draft_mode_reverse:         Reverse Draft

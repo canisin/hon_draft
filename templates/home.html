@@ -103,15 +103,37 @@
     </summary>
     <div id="settings-panel"></div>
 </details>
-<details id="all-scores" class="empty">
+<details id="all-scores">
     <summary id="all-scores-button">
         <span id="all-scores-button-icon"></span> All Scores
     </summary>
-    <div id="all-scores-panel">
-        <div id="all-scores-empty">No scores recorded yet</div>
-        <div id="all-scores-list"></div>
+    <div id="all-scores-panel" class="empty">
+        <div class="scores-empty">No scores recorded yet</div>
+        <div class="scores-list" id="all-scores-list"></div>
     </div>
 </details>
+<div id="right-panel">
+    <div class="panel-section" id="scores">
+        <div class="panel-section-title">Scores</div>
+        <div class="panel-section-body empty" id="scores-panel">
+            <div class="scores-empty">No scores recorded yet</div>
+            <div class="scores-list" id="scores-list"></div>
+        </div>
+    </div>
+    <div class="panel-section" id="next-game">
+        <div class="panel-section-title">Next Game</div>
+        <div class="panel-section-body">
+            <div class="next-game-entry">
+                <div class="next-game-label">First Ban</div>
+                <div class="next-game-value" id="next-game-first-ban"></div>
+            </div>
+            <div class="next-game-entry" id="next-game-format-entry">
+                <div class="next-game-label">Format</div>
+                <div class="next-game-value" id="next-game-format"></div>
+            </div>
+        </div>
+    </div>
+</div>
 <div class="board">
     {{ team_header( "legion" ) }}
     <div class="header">

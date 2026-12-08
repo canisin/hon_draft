@@ -1124,6 +1124,7 @@ function onUpdateTeams( newTeams )
     {
         updateTeamSlots( team );
     }
+    updateNextGame();
 };
 socketio.on( "update-teams", onUpdateTeams );
 
@@ -1137,8 +1138,45 @@ function onUpdateTallies( newTallies )
         let tally = document.getElementById( `${ team }-tally` );
         tally.textContent = tallies.current ? tallies.current[ `${ team }_win_count` ] : "–";
     }
+
+    let scoresList = document.getElementById( "scores-list" );
+    scoresList.replaceChildren( ...tallies.seated.map( createScoresRow ) );
+    document.getElementById( "scores-panel" ).classList.toggle( "empty", tallies.seated.length == 0 );
+
+    updateNextGame();
 };
 socketio.on( "update-tallies", onUpdateTallies );
+
+function updateNextGame()
+{
+    if ( !teams || !tallies )
+    {
+        return;
+    }
+
+    let completedCount = tallies.current?.completed_count ?? 0;
+
+    let team = calcNextGameFirstBanTeam( completedCount );
+    let firstBan = document.getElementById( "next-game-first-ban" );
+    firstBan.innerHTML = localize( "team", { team } );
+
+    let stat = calcNextGameFormatStat( completedCount );
+    let format = document.getElementById( "next-game-format" );
+    format.innerHTML = localize( "next_game_format", { stat } );
+
+    let areSeatsFull = [ ...teams.legion, ...teams.hellbourne ].every( player => player );
+    document.getElementById( "next-game" ).classList.toggle( "seats-full", areSeatsFull );
+};
+
+function calcNextGameFirstBanTeam( completedCount )
+{
+    return [ "legion", "hellbourne" ][ completedCount % 2 ];
+};
+
+function calcNextGameFormatStat( completedCount )
+{
+    return [ "int", "agi", "str" ][ completedCount % 3 ];
+};
 
 let allTallies = null;
 function onUpdateAllTallies( newAllTallies )
@@ -1147,8 +1185,8 @@ function onUpdateAllTallies( newAllTallies )
     allTallies = newAllTallies;
 
     let allScoresList = document.getElementById( "all-scores-list" );
-    allScoresList.replaceChildren( ...allTallies.map( createAllScoresRow ) );
-    document.getElementById( "all-scores" ).classList.toggle( "empty", allTallies.length == 0 );
+    allScoresList.replaceChildren( ...allTallies.map( createScoresRow ) );
+    document.getElementById( "all-scores-panel" ).classList.toggle( "empty", allTallies.length == 0 );
 };
 socketio.on( "update-all-tallies", onUpdateAllTallies );
 
@@ -1157,21 +1195,22 @@ function getTallyTeamName( team )
     return team.name ?? team.player_names.join( " & " );
 };
 
-function createAllScoresRow( tally )
+function createScoresRow( tally )
 {
     let row = document.createElement( "div" );
-    row.className = "all-scores-row";
+    row.className = "scores-row";
+    row.classList.toggle( "current", tally.is_current == true );
     row.append(
-        createAllScoresCell( "all-scores-team team-legion", getTallyTeamName( tally.legion_team ) ),
-        createAllScoresCell( "all-scores-score", tally.legion_win_count ),
-        createAllScoresCell( "all-scores-dash", "–" ),
-        createAllScoresCell( "all-scores-score", tally.hellbourne_win_count ),
-        createAllScoresCell( "all-scores-team team-hellbourne", getTallyTeamName( tally.hellbourne_team ) ),
+        createScoresCell( "scores-team team-legion", getTallyTeamName( tally.legion_team ) ),
+        createScoresCell( "scores-score", tally.legion_win_count ),
+        createScoresCell( "scores-dash", "–" ),
+        createScoresCell( "scores-score", tally.hellbourne_win_count ),
+        createScoresCell( "scores-team team-hellbourne", getTallyTeamName( tally.hellbourne_team ) ),
     );
     return row;
 };
 
-function createAllScoresCell( className, text )
+function createScoresCell( className, text )
 {
     let cell = document.createElement( "div" );
     cell.className = className;

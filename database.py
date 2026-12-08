@@ -156,6 +156,8 @@ def select_tally( teams ):
 
         row = connection.execute( """
             SELECT
+                :legion_team_id AS legion_team_id,
+                :hellbourne_team_id AS hellbourne_team_id,
                 CASE WHEN low_team_id = :legion_team_id THEN low_win_count ELSE high_win_count END AS legion_win_count,
                 CASE WHEN low_team_id = :legion_team_id THEN high_win_count ELSE low_win_count END AS hellbourne_win_count,
                 completed_count
@@ -181,6 +183,7 @@ def _select_team_info( connection, team_id ):
     } ).fetchall()
     if not rows: return None
     return {
+        "id": team_id,
         "name": rows[ 0 ][ "team_name" ],
         "player_names": [ row[ "player_name" ] for row in rows ],
     }
