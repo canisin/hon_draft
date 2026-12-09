@@ -10,10 +10,12 @@ database_path = getenv( "DATABASE_PATH" ) or "hon_draft.db"
 schema_path = "schema.sql"
 
 @contextmanager
-def _connect():
+def _connect( *, read_only = False ):
     connection = sqlite3.connect( database_path, autocommit = True )
     connection.row_factory = sqlite3.Row
     try:
+        if read_only:
+            connection.execute( "PRAGMA query_only = ON" )
         connection.execute( "PRAGMA foreign_keys = ON" )
         connection.execute( "BEGIN" )
         yield connection
@@ -38,6 +40,17 @@ def initialize():
     with _connect() as connection:
         connection.executescript( migration )
     utils.log( f"new database version { get_version() }" )
+
+query_row_limit = 20
+def run_query( query, *, read_only = False ):
+    with _connect( read_only = read_only ) as connection:
+        cursor = connection.execute( query )
+        return {
+            "columns": [ column[ 0 ] for column in cursor.description ] if cursor.description else None,
+            "rows": [ list( row ) for row in cursor.fetchmany( query_row_limit ) ],
+            "remaining_row_count": sum( 1 for _ in cursor ),
+            "affected_row_count": cursor.rowcount,
+        }
 
 def _make_name_key( name ):
     return name.strip().casefold()

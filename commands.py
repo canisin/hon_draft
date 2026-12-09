@@ -43,6 +43,19 @@ def add_alias( player, parameters ):
     sockets.emit_update_can_start_draft()
     sockets.emit_update_tallies()
 
+@command( "db_query", "runs a read-only query on the database" )
+def database_query( player, query, *, read_only = True ):
+    result = database.run_query( query, read_only = read_only )
+    sockets.message( "db_query", player = player.id, query = query ).emit()
+    if result[ "columns" ]:
+        sockets.message( "db_table", columns = result[ "columns" ], rows = result[ "rows" ], remaining_row_count = result[ "remaining_row_count" ] ).emit()
+    if result[ "affected_row_count" ] >= 0:
+        sockets.message( "db_affected_row_count", affected_row_count = result[ "affected_row_count" ] ).emit()
+
+@command( "db_exec", "executes a database query that is allowed to modify data" )
+def database_exec( player, query ):
+    database_query( player, query, read_only = False )
+
 @command( "reset", "resets the server" )
 def reset_server( player, parameters ):
     utils.log( "resetting server" )
