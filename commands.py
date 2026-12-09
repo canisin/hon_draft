@@ -46,7 +46,7 @@ def add_alias( player, parameters ):
 @command( "db_query", "runs a read-only query on the database" )
 def database_query( player, query, *, read_only = True ):
     result = database.run_query( query, read_only = read_only )
-    sockets.message( "db_query", player = player.id, query = query, **result ).emit()
+    sockets.message( "db_query", player = player.id, query = query, **result, read_only = read_only ).emit()
 
 @command( "db_exec", "executes a database query that is allowed to modify data" )
 def database_exec( player, query ):

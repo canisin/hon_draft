@@ -113,6 +113,8 @@ db_table:                   [[ createQueryTable( @columns, @rows, @remaining_row
 db_no_rows:                 No rows
 db_remaining_rows:          ... @remaining_row_count more rows
 db_affected_row_count:      <div>Rows affected: @affected_row_count</div>
+db_upload:                  #player has uploaded a new database file.
+db_refresh:                 <span style="color: orange">The database has been modified, you should refresh the page.</span>
 
 dice_help:                  Example dice rolls: "d100", "1d4 + 1", "3d6 - 1d8"
 dice_error:                 <span style="color:red">Invalid dice expression.</span>

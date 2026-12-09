@@ -46,5 +46,12 @@ def database_download():
 
 @app.route( "/database", methods = [ "POST" ] )
 def database_upload():
-    database.replace( request.files[ "file" ] )
+    player = players.get( session[ "id" ] )
+    try:
+        database.replace( request.files[ "file" ] )
+    except Exception as exception:
+        sockets.message( "command_exception", exception = str( exception ) ).emit( to = player.session_id )
+        raise
+    sockets.message( "db_upload", player = player.id ).emit()
+    sockets.message( "db_refresh" ).emit()
     return ""
