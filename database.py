@@ -72,6 +72,18 @@ def backup():
         connection.backup( backup_connection )
     return backup_path
 
+def replace( file ):
+    upload_path = Path( database_path ).parent / ( Path( database_path ).stem + "_last_upload.db" )
+    file.save( upload_path )
+    with closing( sqlite3.connect( upload_path ) ) as connection:
+        integrity = connection.execute( "PRAGMA integrity_check" ).fetchone()[ 0 ]
+    if integrity != "ok":
+        raise sqlite3.DatabaseError( f"uploaded database failed the integrity check: { integrity }" )
+    backup()
+    upload_path.replace( database_path )
+    utils.log( "replaced database with upload" )
+    initialize()
+
 def _make_name_key( name ):
     return name.strip().casefold()
 

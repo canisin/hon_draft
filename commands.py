@@ -57,6 +57,11 @@ def database_download( player, parameters ):
     # tell the client to navigate to the correct route
     emit( "navigate", "database" )
 
+@command( "db_upload", "replaces the database with an uploaded file" )
+def database_upload( player, parameters ):
+    # tell the client to upload the file to the correct route
+    emit( "upload", "database", ".db" )
+
 @command( "reset", "resets the server" )
 def reset_server( player, parameters ):
     utils.log( "resetting server" )

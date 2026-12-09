@@ -40,6 +40,11 @@ def generated( filename ):
     return flask.send_from_directory( "generated", filename )
 
 @app.route( "/database" )
-def database_route():
+def database_download():
     path = database.backup()
     return flask.send_file( path.resolve(), as_attachment = True )
+
+@app.route( "/database", methods = [ "POST" ] )
+def database_upload():
+    database.replace( request.files[ "file" ] )
+    return ""

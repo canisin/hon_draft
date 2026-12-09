@@ -1315,3 +1315,18 @@ function onNavigate( path )
     location.href = path;
 };
 socketio.on( "navigate", onNavigate );
+
+function onUpload( path, filter )
+{
+    console.log( `requesting file to upload to ${ path }` );
+    let input = document.createElement( "input" );
+    input.type = "file";
+    input.accept = filter ?? "";
+    input.onchange = () => {
+        let form = new FormData();
+        form.append( "file", input.files[ 0 ] );
+        fetch( path, { method: "POST", body: form } );
+    };
+    input.click();
+};
+socketio.on( "upload", onUpload );
