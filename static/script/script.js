@@ -1308,3 +1308,10 @@ function onSetName( name )
     fetch( "name", { method: "POST", body: form } );
 };
 socketio.on( "set-name", onSetName );
+
+function onNavigate( path )
+{
+    console.log( `navigating to ${ path }` );
+    location.href = path;
+};
+socketio.on( "navigate", onNavigate );

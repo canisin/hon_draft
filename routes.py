@@ -1,10 +1,11 @@
-from flask import render_template, send_from_directory, session, request
+from flask import render_template, send_from_directory, send_file, session, request
 
 from app import app
 import players
 import utils
 import draft
 import sockets
+import database
 
 @app.route( "/" )
 def home():
@@ -36,3 +37,8 @@ def name():
 @app.route( "/generated/<path:filename>" )
 def generated( filename ):
     return send_from_directory( "generated", filename )
+
+@app.route( "/database" )
+def database_route():
+    path = database.backup()
+    return send_file( path.resolve(), as_attachment = True )

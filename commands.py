@@ -52,6 +52,11 @@ def database_query( player, query, *, read_only = True ):
 def database_exec( player, query ):
     database_query( player, query, read_only = False )
 
+@command( "db_download", "downloads a copy of the database file" )
+def database_download( player, parameters ):
+    # tell the client to navigate to the correct route
+    emit( "navigate", "database" )
+
 @command( "reset", "resets the server" )
 def reset_server( player, parameters ):
     utils.log( "resetting server" )
