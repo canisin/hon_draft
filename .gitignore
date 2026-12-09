@@ -6,3 +6,4 @@ revision.txt
 /.vs
 /generated
 hon_draft.db
+/database_backups
