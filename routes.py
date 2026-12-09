@@ -1,4 +1,5 @@
-from flask import render_template, send_from_directory, send_file, session, request
+from flask import session, request
+import flask
 
 from app import app
 import players
@@ -14,7 +15,7 @@ def home():
         session[ "name" ] = "Unnamed Player"
     if "id" not in session:
         session[ "id" ] = players.generate_id()
-    return render_template( "home.html",
+    return flask.render_template( "home.html",
         team_size = draft.team_size,
         pool_size = draft.pool_size,
         timer_extension = draft.timer_extension,
@@ -36,9 +37,9 @@ def name():
 
 @app.route( "/generated/<path:filename>" )
 def generated( filename ):
-    return send_from_directory( "generated", filename )
+    return flask.send_from_directory( "generated", filename )
 
 @app.route( "/database" )
 def database_route():
     path = database.backup()
-    return send_file( path.resolve(), as_attachment = True )
+    return flask.send_file( path.resolve(), as_attachment = True )
