@@ -1243,6 +1243,27 @@ function escapeHtml( str )
     return div.innerHTML;
 };
 
+function onQuery( params )
+{
+    let html = localize( "db_query_text", params );
+    if ( params.columns ) { html += localize( "db_table", params ); }
+    if ( params.affected_row_count >= 0 ) { html += localize( "db_affected_row_count", params ); }
+    return html;
+};
+
+function createQueryTable( columns, rows, remainingRowCount )
+{
+    let createCell = ( tag, value ) => value === null
+        ? `<${ tag } class="query-null">NULL</${ tag }>`
+        : `<${ tag }>${ escapeHtml( value ) }</${ tag }>`;
+    let createNoteRow = ( key ) => `<tr><td class="query-note" colspan="${ columns.length }">${ localize( key, { remaining_row_count: remainingRowCount } ) }</td></tr>`;
+    let header = `<tr>${ columns.map( column => createCell( "th", column ) ).join( "" ) }</tr>`;
+    let body = rows.map( row => `<tr>${ row.map( value => createCell( "td", value ) ).join( "" ) }</tr>` ).join( "" );
+    if ( rows.length == 0 ) { body = createNoteRow( "db_no_rows" ); }
+    if ( remainingRowCount > 0 ) { body += createNoteRow( "db_remaining_rows" ); }
+    return `<div class="query-table-wrapper"><table class="query-table">${ header }${ body }</table></div>`;
+};
+
 function localize( key, params = {} )
 {
     const recursionLimit = 10;

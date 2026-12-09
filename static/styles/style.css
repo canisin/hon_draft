@@ -966,6 +966,40 @@ body.phase-lobby #start-draft-button.blocked:hover .tooltip {
 .message-message {
 }
 
+.query-text {
+    background-color: gainsboro;
+    padding-inline: 4px;
+    border-radius: 4px;
+}
+
+.query-table-wrapper {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.query-table {
+    border-collapse: collapse;
+    margin-block: 2px;
+}
+
+.query-table th,
+.query-table td {
+    border: 1px solid gray;
+    padding: 1px 6px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.query-table th {
+    background-color: gainsboro;
+}
+
+.query-null,
+.query-note {
+    color: gray;
+    font-style: italic;
+}
+
 #message-form {
     width: 100%;
     display: flex;
