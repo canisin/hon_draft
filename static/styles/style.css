@@ -931,6 +931,7 @@ body.phase-lobby #start-draft-button.blocked:hover .tooltip {
 }
 
 .chat-area {
+    contain: inline-size;
     display: flex;
     margin-inline: -80px;
 }
@@ -957,6 +958,7 @@ body.phase-lobby #start-draft-button.blocked:hover .tooltip {
 }
 
 .message {
+    overflow-wrap: anywhere;
 }
 
 .message-timestamp {
