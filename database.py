@@ -75,14 +75,14 @@ def backup():
 def replace( file ):
     upload_path = Path( database_path ).parent / ( Path( database_path ).stem + "_last_upload.db" )
     file.save( upload_path )
-    with closing( sqlite3.connect( upload_path ) ) as connection:
-        integrity = connection.execute( "PRAGMA integrity_check" ).fetchone()[ 0 ]
+    with closing( sqlite3.connect( upload_path ) ) as upload_connection:
+        integrity = upload_connection.execute( "PRAGMA integrity_check" ).fetchone()[ 0 ]
     if integrity != "ok":
         raise sqlite3.DatabaseError( f"uploaded database failed the integrity check: { integrity }" )
     backup()
-    upload_path.replace( database_path )
-    utils.log( "replaced database with upload" )
-    initialize()
+    with closing( sqlite3.connect( upload_path ) ) as upload_connection, \
+         closing( sqlite3.connect( database_path ) ) as connection:
+        upload_connection.backup( connection )
 
 def _make_name_key( name ):
     return name.strip().casefold()
