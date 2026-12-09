@@ -1,7 +1,8 @@
 import sqlite3
 from os import getenv
-from contextlib import contextmanager
+from contextlib import contextmanager, closing
 from pathlib import Path
+from datetime import datetime
 import re
 
 import utils
@@ -43,6 +44,8 @@ def initialize():
 
 query_row_limit = 20
 def run_query( query, *, read_only = False ):
+    if not read_only:
+        backup()
     with _connect( read_only = read_only ) as connection:
         cursor = connection.execute( query )
         return {
@@ -51,6 +54,23 @@ def run_query( query, *, read_only = False ):
             "remaining_row_count": sum( 1 for _ in cursor ),
             "affected_row_count": cursor.rowcount,
         }
+
+backup_count = 5
+backup_folder_name = "database_backups"
+def backup():
+    backup_folder = Path( database_path ).parent / backup_folder_name
+    backup_folder.mkdir( exist_ok = True )
+    backup_file_stem = Path( database_path ).stem
+    backups = [ file for file in backup_folder.iterdir() if file.is_file()
+        and file.stem.startswith( backup_file_stem ) and file.suffix == ".db" ]
+    backups = sorted( backups, reverse = True )
+    for old_backup in backups[ backup_count - 1: ]:
+        old_backup.unlink()
+    backup_path = backup_folder / ( backup_file_stem + datetime.now().strftime( "_%y%m%d-%H%M%S.db" ) )
+    with closing( sqlite3.connect( database_path ) ) as connection, \
+         closing( sqlite3.connect( backup_path ) ) as backup_connection:
+        connection.backup( backup_connection )
+    return backup_path
 
 def _make_name_key( name ):
     return name.strip().casefold()
