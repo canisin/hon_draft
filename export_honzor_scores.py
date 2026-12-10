@@ -61,47 +61,64 @@ def insert_match( connection, team_ids, date, winner ):
         "winner_team_id": winner, 
     } )
 
+# helper for temporary chat command
+def daily_scores( query ):
+    known_teams = {
+        "BaBaBa vs BCG": ( [ "Baran", "Barış", "Batu" ], [ "Burak", "Can", "Gökhan" ] ),
+        "BaBaBu vs BatuCG": ( [ "Baran", "Barış", "Burak" ], [ "Batu", "Can", "Gökhan" ] ),
+        "BaBaBu vs BarışCG": ( [ "Baran", "Batu", "Burak" ], [ "Barış", "Can", "Gökhan" ] ),
+    }
 
+    if not ( team := known_teams.get( query ) ):
+        if not re.fullmatch( r"\w+(\&\w+)* vs \w+(\&\w+)*", query ):
+            raise ValueError( "wrong team syntax" )
+        team = tuple( side.split( "&" ) for side in query.split( " vs " ) )
 
-path = Path( sys.argv[ 1 ] )
-assert path.is_file()
-db_path = path.with_suffix( ".db" )
-db_path.unlink( missing_ok = True )
-database.database_path = db_path
-database.initialize()
+    return database.select_daily_scores( team )
 
-# insert known players and their aliases
-for player, alias in known_players.items():
-    database.insert_player( player )
-    if alias: database.insert_alias( alias, player )
+def main():
+    path = Path( sys.argv[ 1 ] )
+    assert path.is_file()
+    db_path = path.with_suffix( ".db" )
+    db_path.unlink( missing_ok = True )
+    database.database_path = db_path
+    database.initialize()
 
-# insert known teams
-with database._connect() as connection:
-    for team_name, team in known_teams.items():
-        team_ids = select_or_insert_team( connection, team )
-        for side_name, side_id in zip( team_name.split(), team_ids ):
-            connection.execute( """
-                UPDATE teams
-                SET name = :side_name
-                WHERE id = :side_id
-            """, {
-                "side_name": side_name,
-                "side_id": side_id,
-            } )
+    # insert known players and their aliases
+    for player, alias in known_players.items():
+        database.insert_player( player )
+        if alias: database.insert_alias( alias, player )
 
-# insert exported matches
-with path.open( encoding = "utf-8" ) as export:
+    # insert known teams
     with database._connect() as connection:
-        current_team_ids = None
-        for line in export:
-            try:
-                line = line.strip()
-                team = try_read_team( line )
-                if team:
-                    current_team_ids = select_or_insert_team( connection, team )
-                    continue
-                ( date, scores, type ) = read_record( line )
-                insert_matches( connection, current_team_ids, date, scores, type )
-            except Exception as exception:
-                print( f"exception { exception } parsing line \"{ line }\"" )
-                raise
+        for team_name, team in known_teams.items():
+            team_ids = select_or_insert_team( connection, team )
+            for side_name, side_id in zip( team_name.split(), team_ids ):
+                connection.execute( """
+                    UPDATE teams
+                    SET name = :side_name
+                    WHERE id = :side_id
+                """, {
+                    "side_name": side_name,
+                    "side_id": side_id,
+                } )
+
+    # insert exported matches
+    with path.open( encoding = "utf-8" ) as export:
+        with database._connect() as connection:
+            current_team_ids = None
+            for line in export:
+                try:
+                    line = line.strip()
+                    team = try_read_team( line )
+                    if team:
+                        current_team_ids = select_or_insert_team( connection, team )
+                        continue
+                    ( date, scores, type ) = read_record( line )
+                    insert_matches( connection, current_team_ids, date, scores, type )
+                except Exception as exception:
+                    print( f"exception { exception } parsing line \"{ line }\"" )
+                    raise
+
+if __name__ == "__main__":
+    main()

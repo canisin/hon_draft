@@ -7,6 +7,7 @@ import draft
 import utils
 import dice
 import database
+import export_honzor_scores
 
 commands = []
 
@@ -51,6 +52,11 @@ def database_query( player, query, *, read_only = True ):
 @command( "db_exec", "executes a database query that is allowed to modify data" )
 def database_exec( player, query ):
     database_query( player, query, read_only = False )
+
+@command( "daily_scores", "queries the database for the daily score breakdown of the given teams, the teams must be specified as <code>team vs team</code>, with the teams matching one of the teams in the <b>All Scores</b> list. The 3v3 team names are case sensitive." )
+def daily_scores( player, query ):
+    result = export_honzor_scores.daily_scores( query )
+    sockets.message( "db_query", player = player.id, query = "daily_scores", **result, read_only = True ).emit()
 
 @command( "db_download", "downloads a copy of the database file" )
 def database_download( player, parameters ):

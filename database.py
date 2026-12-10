@@ -2,8 +2,9 @@ import sqlite3
 from os import getenv
 from contextlib import contextmanager, closing
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
 import re
+import itertools
 
 import utils
 
@@ -291,3 +292,38 @@ def select_all_tallies():
             SELECT * FROM tallies
         """ ).fetchall()
         return [ _convert_raw_tally( connection, raw_tally ) for raw_tally in raw_tallies ]
+
+def _calc_match_date( match ):
+    # matches until 06:00 count for the previous night
+    return ( datetime.fromisoformat( match[ "played_at" ] ) - timedelta( hours = 6 ) ).date()
+
+def select_daily_scores( teams ):
+    with _connect() as connection:
+        legion_player_ids = _select_player_ids( connection, teams[ 0 ] )
+        hellbourne_player_ids = _select_player_ids( connection, teams[ 1 ] )
+        if not all( legion_player_ids + hellbourne_player_ids ):
+            raise ValueError( "unknown team or player" )
+        legion_team_id = _select_team_id( connection, _make_member_key( legion_player_ids ) )
+        hellbourne_team_id = _select_team_id( connection, _make_member_key( hellbourne_player_ids ) )
+        matches = connection.execute( """
+            SELECT played_at, winner_team_id
+            FROM MATCHES
+            WHERE min( legion_team_id, hellbourne_team_id ) = min( :legion_team_id, :hellbourne_team_id )
+            AND max( legion_team_id, hellbourne_team_id ) = max( :legion_team_id, :hellbourne_team_id )
+            ORDER BY played_at
+        """, {
+            "legion_team_id": legion_team_id,
+            "hellbourne_team_id": hellbourne_team_id,
+        } ).fetchall()
+        scores = []
+        for date, matches in itertools.groupby( matches, _calc_match_date ):
+            winner_ids = [ match[ "winner_team_id" ] for match in matches ]
+            legion_win_count = winner_ids.count( legion_team_id )
+            hellbourne_win_count = winner_ids.count( hellbourne_team_id )
+            scores.append( [ date.isoformat(), legion_win_count, hellbourne_win_count ] )
+        return {
+            "columns": [ "date", "legion_win_count", "hellbourne_win_count" ],
+            "rows": scores,
+            "remaining_row_count": 0,
+            "affected_row_count": -1,
+        }
