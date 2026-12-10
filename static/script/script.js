@@ -1248,7 +1248,7 @@ function onQuery( params )
     let html = localize( "db_query_text", params );
     if ( params.columns ) { html += localize( "db_table", params ); }
     if ( params.affected_row_count >= 0 ) { html += localize( "db_affected_row_count", params ); }
-    if ( params.read_only ) { html += localize( "db_refresh" ); }
+    if ( !params.read_only ) { html += localize( "db_refresh" ); }
     return html;
 };
 
