@@ -1,6 +1,8 @@
 from flask import session, request
 from flask_socketio import join_room, leave_room
 from os import popen
+import functools
+import traceback
 
 from app import socketio
 import draft
@@ -13,9 +15,14 @@ import utils
 ## OUTGOING EVENTS ##
 def emit_update_state( **kwargs ):
     socketio.emit( "update-state", draft.serialize_state(), **kwargs )
+    emit_update_can_start_draft( **kwargs )
+
+def emit_update_can_start_draft( **kwargs ):
+    socketio.emit( "update-can-start-draft", draft.serialize_can_start_draft(), **kwargs )
 
 def emit_update_settings( **kwargs ):
     socketio.emit( "update-settings", draft.serialize_settings(), **kwargs )
+    emit_update_can_start_draft( **kwargs )
 
 def emit_update_client_id( player, **kwargs ):
     kwargs[ "to" ] = player.session_id
@@ -42,6 +49,14 @@ def emit_update_players( **kwargs ):
 
 def emit_update_teams( **kwargs ):
     socketio.emit( "update-teams", teams.serialize(), **kwargs )
+    emit_update_can_start_draft( **kwargs )
+    emit_update_tallies( **kwargs )
+
+def emit_update_tallies( **kwargs ):
+    socketio.emit( "update-tallies", draft.serialize_tallies(), **kwargs )
+
+def emit_update_all_tallies( **kwargs ):
+    socketio.emit( "update-all-tallies", draft.serialize_all_tallies(), **kwargs )
 
 class _MessageHelper:
     def __init__( self, key, **kwargs ):
@@ -72,6 +87,21 @@ def update_rooms( team ):
         leave_room( teams.observers.name )
 
 ## INCOMING EVENTS ##
+incoming_event_delay = 0 # for simulating a slow connection
+def on_event( event ):
+    def decorator( handler ):
+        @functools.wraps( handler )
+        def wrapper( *args ):
+            if incoming_event_delay:
+                socketio.sleep( incoming_event_delay )
+            try:
+                return handler( *args )
+            except Exception:
+                utils.log( f"Error handling event '{ event }':\n{ traceback.format_exc() }" )
+                message( "error", error = f"Server error while handling '{ event }'." ).emit( to = request.sid )
+        return socketio.on( event )( wrapper )
+    return decorator
+
 @socketio.on( "connect" )
 def on_connect( auth ):
     id = session[ "id" ]
@@ -87,89 +117,95 @@ def on_disconnect():
     utils.log( f"socket disconnect: id: { id }, session_id: { session_id }" )
     players.disconnect( id, session_id )
 
-@socketio.on( "toggle-reverse-draft" )
+@on_event( "toggle-reverse-draft" )
 def on_toggle_reverse_draft():
     player = players.get( session[ "id" ] )
     draft.toggle_reverse_draft( player )
 
-@socketio.on( "first-ban" )
+@on_event( "first-ban" )
 def on_first_ban( team ):
     player = players.get( session[ "id" ] )
     team = teams.get( team )
     draft.set_first_ban( player, team )
 
-@socketio.on( "toggle-stat" )
+@on_event( "set-winner" )
+def on_set_winner( team ):
+    player = players.get( session[ "id" ] )
+    team = teams.get( team )
+    draft.set_winner( player, team )
+
+@on_event( "toggle-stat" )
 def on_toggle_stat( stat ):
     player = players.get( session[ "id" ] )
     stat = heroes.get( stat )
     draft.toggle_stat( player, stat )
 
-@socketio.on( "set-setting" )
+@on_event( "set-setting" )
 def on_set_setting( setting, value ):
     player = players.get( session[ "id" ] )
     draft.set_setting( player, setting, value )
 
-@socketio.on( "start-draft" )
+@on_event( "start-draft" )
 def on_start_draft():
     player = players.get( session[ "id" ] )
     draft.start_draft( player )
 
-@socketio.on( "cancel-draft" )
+@on_event( "cancel-draft" )
 def on_cancel_draft():
     player = players.get( session[ "id" ] )
     draft.cancel_draft( player )
 
-@socketio.on( "end-draft" )
+@on_event( "end-draft" )
 def on_end_draft():
     player = players.get( session[ "id" ] )
     draft.end_draft( player )
 
-@socketio.on( "pause-timer" )
+@on_event( "pause-timer" )
 def on_pause_timer():
     player = players.get( session[ "id" ] )
     draft.pause_timer( player )
 
-@socketio.on( "resume-timer" )
+@on_event( "resume-timer" )
 def on_resume_timer():
     player = players.get( session[ "id" ] )
     draft.resume_timer( player )
 
-@socketio.on( "extend-timer" )
+@on_event( "extend-timer" )
 def on_extend_timer():
     player = players.get( session[ "id" ] )
     draft.extend_timer( player )
 
-@socketio.on( "click-slot" )
+@on_event( "click-slot" )
 def on_click_slot( team, index ):
     player = players.get( session[ "id" ] )
     team = teams.get( team )
     draft.click_slot( player, team, index )
 
-@socketio.on( "dibs-hero" )
+@on_event( "dibs-hero" )
 def on_dibs_hero( stat, index ):
     player = players.get( session[ "id" ] )
     hero = heroes.get( stat, index )
     draft.dibs_hero( player, hero )
 
-@socketio.on( "veto-hero" )
+@on_event( "veto-hero" )
 def on_veto_hero( stat, index ):
     player = players.get( session[ "id" ] )
     hero = heroes.get( stat, index )
     draft.veto_hero( player, hero )
 
-@socketio.on( "ban-hero" )
+@on_event( "ban-hero" )
 def on_ban_hero( stat, index ):
     player = players.get( session[ "id" ] )
     hero = heroes.get( stat, index )
     draft.ban_hero( player, hero )
 
-@socketio.on( "pick-hero" )
+@on_event( "pick-hero" )
 def on_pick_hero( stat, index ):
     player = players.get( session[ "id" ] )
     hero = heroes.get( stat, index )
     draft.pick_hero( player, hero )
 
-@socketio.on( "message" )
+@on_event( "message" )
 def on_message( text ):
     player = players.get( session[ "id" ] )
     if commands.try_dispatch( player, text ): return

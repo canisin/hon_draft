@@ -9,11 +9,13 @@ welcome:                    Welcome to HoNDraft! [.@revision-@sha]
 name_help:                  Type <b>/name new_name</b> in chat to change your name.
 command_help:               <b>/@command:</b> @help
 unrecognized_command:       <span style="color: red">Unrecognized command</span>
+command_exception:          <span style="color: red">Command failed: [[ escapeHtml( @exception ) ]]</span>
 server_reset:               <span style="color: red">#player has reset the server, please refresh the page.</span>
 error:                      <span style="color: red">@error</span>
 
 player:                     <span class="team-[[ players[ @player ].team ]]">[[ escapeHtml( players[ @player ].name ) ]]</span>
 other_player:               [[ localize( "player", { player: @other_player } ) ]]
+cannot_rename_seated:       <span style="color: red">You cannot change your name while seated during a draft.</span>
 name_change:                <span class="team-[[ players[ @player ].team ]]">[[ escapeHtml( @old_name ) ]]</span> changed name to #player.
 hero:                       <span class="stat-[[ findHero( @hero ).stat ]]">[[ findHero( @hero ).name ]]</span>
 team:                       <span class="team-name team-[[ @team ]]">The [[ @team ]]</span>
@@ -28,14 +30,19 @@ str:                        strength
 stat:                       <span class="stat-name stat-@stat">#@stat</span>
 
 lobby:                      Lobby
-pool_countdown:             Draft Coundown
+pool_countdown:             Draft Countdown
 banning_countdown:          Banning Countdown
 banning:                    [[ state.active_team ]] is Banning
 picking_countdown:          Picking Countdown
 picking:                    [[ localize( !state.reverse_draft ? "picking_classic" : "picking_reverse" ) ]]
 picking_classic:            [[ state.active_team ]] is Picking
 picking_reverse:            [[ state.active_team ]] is Picking for [[ getOtherTeam( state.active_team ) ]]
-results:                    Results
+match_in_progress:          Match in Progress
+results:                    [[ localize( state.winner ? "results_winner" : "results_no_winner" ) ]]
+results_winner:             [[ state.winner ]] Won
+results_no_winner:          No Result
+
+next_game_format:           <span class="stat-name stat-@stat">No @stat</span>
 
 draft_mode:                 [[ localize( !state.reverse_draft ? "draft_mode_classic" : "draft_mode_reverse" ) ]]
 draft_mode_classic:         Classic Draft
@@ -54,9 +61,14 @@ disable_stat:               #player has disabled #stat heroes.
 start_draft:                [[ localize( !state.reverse_draft ? "start_draft_classic" : "start_draft_reverse" ) ]]
 start_draft_classic:        #player has started the draft!
 start_draft_reverse:        #player has started the <span style="color: deeppink">Reverse Draft</span>!
-cannot_start_empty_teams:   <span style="color: red">Cannot start with empty teams</span>
+cannot_start_empty_teams:   Teams are empty
+cannot_start_no_stats:      All stats are disabled
+cannot_start_unknown_players: Unrecognized players
+cannot_start_duplicate_players: Duplicate players
 cancel_draft:               #player has cancelled the draft!
 end_draft:                  #player has ended the draft!
+set_winner:                 #player has set #team as the winner.
+clear_winner:               #player has cleared the winner.
 
 player_ban_hero:            #player has banned #hero.
 vote_ban_hero:              #hero was banned based on votes.
@@ -93,6 +105,16 @@ player_disconnect:          #player has disconnected.
 player_reconnect:           #player has reconnected.
 player_left:                #player left.
 player_removed:             #player has been removed.
+add_player:                 #player has added [[ escapeHtml( @name ) ]] as a player.
+add_alias:                  #player has added [[ escapeHtml( @alias ) ]] as an alias of [[ escapeHtml( @name ) ]].
+db_query:                   [[ onQuery( params ) ]]
+db_query_text:              #player ran the following database query: <code class="query-text">[[ escapeHtml( @query ) ]]</code>
+db_table:                   [[ createQueryTable( @columns, @rows, @remaining_row_count ) ]]
+db_no_rows:                 No rows
+db_remaining_rows:          ... @remaining_row_count more rows
+db_affected_row_count:      <div>Rows affected: @affected_row_count</div>
+db_upload:                  #player has uploaded a new database file.
+db_refresh:                 <span style="color: orange">The database has been modified, you should refresh the page.</span>
 
 dice_help:                  Example dice rolls: "d100", "1d4 + 1", "3d6 - 1d8"
 dice_error:                 <span style="color:red">Invalid dice expression.</span>

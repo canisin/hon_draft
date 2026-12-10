@@ -8,9 +8,33 @@
     align-items: center;
 }
 
+/*
+    switching between the pool and the results view is staged:
+    into results, the pool fades out first, then the header moves and the results panel fades in
+    back to the pool, the header moves and the results panel fades out first, then the pool fades in
+    the delays in the results view rules apply when entering it, the delays in the base rules apply when leaving it
+*/
+:root {
+    --results-fade-duration: 0.15s;
+    --results-move-duration: 0.25s;
+    --results-move-curve: cubic-bezier( 0.2, 0, 0, 1 );
+}
+
 .header {
+    contain: inline-size;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     text-align: center;
     margin: 10px 0;
+    position: relative;
+    z-index: 1;
+    transition: translate var( --results-move-duration ) var( --results-move-curve );
+}
+
+body.show-results .header {
+    translate: 0 200px;
+    transition-delay: var( --results-fade-duration );
 }
 
 #phase {
@@ -18,16 +42,23 @@
     color: orange;
     text-transform: uppercase;
     font-weight: bolder;
+    white-space: nowrap;
+}
+
+#timer-row {
+    display: grid;
+    justify-content: center;
 }
 
 #countdown-container {
+    grid-area: 1/1;
     position: relative;
-    display: inline-block;
     width: 320px;
 }
 
 body.phase-none #countdown-container,
 body.phase-lobby #countdown-container,
+body.phase-match_in_progress #countdown-container,
 body.phase-results #countdown-container {
     visibility: hidden;
 }
@@ -85,6 +116,7 @@ body.phase-picking_countdown #countdown-controls {
     white-space: nowrap;
 
     pointer-events: none;
+    z-index: 1;
 }
 
 #countdown-controls button:hover .tooltip,
@@ -97,6 +129,35 @@ body:not(.timer-running) #pause-timer-button {
 }
 
 body:not(.timer-paused) #resume-timer-button {
+    display: none;
+}
+
+#results-toggle-button {
+    grid-area: 1/1;
+    place-self: center;
+    display: none;
+    padding: 6px 10px;
+    background: transparent;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    color: orange;
+    font-size: 14px;
+    font-weight: bold;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+body:is( .phase-match_in_progress, .phase-results ) #results-toggle-button {
+    display: block;
+}
+
+#results-toggle-button:hover {
+    background: color-mix( in srgb, currentColor 15%, transparent );
+}
+
+body:not(.show-results) #results-toggle-show-pool,
+body.show-results #results-toggle-show-results {
     display: none;
 }
 
@@ -130,87 +191,119 @@ body.reverse-draft #draft-mode-button {
     border-color: transparent;
 }
 
-.main {
-    display: flex;
-    justify-content: center;
+.board {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    column-gap: 180px;
 }
 
-.outer-margin {
-    width: 100px;
-}
-
-.inner-margin {
-    width: 200px;
-}
+#legion-header     { grid-row: 1 / 3; grid-column: 1; }
+.header            { grid-row: 1;     grid-column: 2; }
+#hellbourne-header { grid-row: 1 / 3; grid-column: 3; }
+#legion            { grid-row: 2;     grid-column: 1; }
+.heroes            { grid-row: 2;     grid-column: 2; }
+#hellbourne        { grid-row: 2;     grid-column: 3; }
+.draft-controls    { grid-row: 3;     grid-column: 1 / -1; }
+.chat-area         { grid-row: 4;     grid-column: 1 / -1; }
 
 .team {
-    width: 150px;
+    align-self: end;
     display: flex;
     flex-direction: column;
-    transform: scale( 1.2 );
-}
-
-#legion {
-    align-items: flex-start;
-}
-
-#hellbourne {
-    align-items: flex-end;
+    align-items: center;
 }
 
 .team-header {
-    display: grid;
-}
-
-.team-header-icon-name {
-    grid-area: 1/1;
-    padding-top: 15px;
+    contain: inline-size;
+    position: relative;
+    align-self: start;
+    margin-top: 40px;
     display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+#legion-header {
+    align-items: flex-start;
+}
+
+#hellbourne-header {
+    align-items: flex-end;
+}
+
+.team-header-crest {
+    position: absolute;
+    top: -20px;
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 5px;
+    gap: 36px;
 }
 
-#legion .team-header-icon-name {
-    flex-direction: row;
+#legion-header .team-header-crest {
+    right: 100%;
+    margin-right: 8px;
 }
 
-#hellbourne .team-header-icon-name {
-    flex-direction: row-reverse;
+#hellbourne-header .team-header-crest {
+    left: 100%;
+    margin-left: 8px;
 }
 
 .team-header-icon {
-    display: inline;
-    height: 64px;
+    height: 150px;
+}
+
+.team-header-tally {
+    width: 3ch;
+    display: grid;
+    place-items: center;
+    border: 2px solid currentColor;
+    border-radius: 6px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    font-size: 36px;
+    line-height: 1.1;
+    font-weight: bold;
+}
+
+.team-header-label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+#legion-header .team-header-label {
+    align-items: flex-start;
+}
+
+#hellbourne-header .team-header-label {
+    align-items: flex-end;
 }
 
 .team-header-name {
     display: inline;
     font-size: 28px;
+    line-height: 1;
 }
 
-body.client-team-legion #legion .team-header-name,
-body.client-team-hellbourne #hellbourne .team-header-name {
+body.client-team-legion #legion-header .team-header-name,
+body.client-team-hellbourne #hellbourne-header .team-header-name {
     font-weight: bold;
 }
 
 .first-ban {
-    grid-area: 1/1;
     display: flex;
     align-items: center;
     gap: 4px;
-    margin-top: 70px;
 }
 
-#legion .first-ban {
-    padding-left: 20px;
+#legion-header .first-ban {
     flex-direction: row;
-    margin-left: 45px;
 }
 
-#hellbourne .first-ban {
-    padding-right: 20px;
+#hellbourne-header .first-ban {
     flex-direction: row-reverse;
-    margin-right: 45px;
 }
 
 .first-ban-checkbox {
@@ -220,20 +313,18 @@ body.client-team-hellbourne #hellbourne .team-header-name {
 }
 
 .team-status {
-    padding-top: 10px;
-    height: 50px;
     display: flex;
     flex-direction: column;
     justify-content: center;
+    white-space: nowrap;
+}
+
+#legion-header .team-status {
     align-items: flex-start;
 }
 
-#legion .team-status {
-    padding-left: 30px;
-}
-
-#hellbourne .team-status {
-    padding-right: 30px;
+#hellbourne-header .team-status {
+    align-items: flex-end;
 }
 
 .team-status-title {
@@ -242,11 +333,11 @@ body.client-team-hellbourne #hellbourne .team-header-name {
     gap: 5px;
 }
 
-#legion .team-status-title {
+#legion-header .team-status-title {
     flex-direction: row;
 }
 
-#hellbourne .team-status-title {
+#hellbourne-header .team-status-title {
     flex-direction: row-reverse;
 }
 
@@ -255,11 +346,11 @@ body.client-team-hellbourne #hellbourne .team-header-name {
     align-items: center;
 }
 
-#legion .team-status-arrows {
+#legion-header .team-status-arrows {
     transform: scaleX( 1 )
 }
 
-#hellbourne .team-status-arrows {
+#hellbourne-header .team-status-arrows {
     transform: scaleX( -1 )
 }
 
@@ -268,13 +359,13 @@ body.client-team-hellbourne #hellbourne .team-header-name {
     padding-top: 1px;
 }
 
-body.phase-banning.active-team-legion #legion .team-status-arrow,
-body.phase-banning.active-team-hellbourne #hellbourne .team-status-arrow {
+body.phase-banning.active-team-legion #legion-header .team-status-arrow,
+body.phase-banning.active-team-hellbourne #hellbourne-header .team-status-arrow {
     content: url( "/static/images/arrow-red.png" );
 }
 
-body.phase-picking.active-team-legion #legion .team-status-arrow,
-body.phase-picking.active-team-hellbourne #hellbourne .team-status-arrow {
+body.phase-picking.active-team-legion #legion-header .team-status-arrow,
+body.phase-picking.active-team-hellbourne #hellbourne-header .team-status-arrow {
     content: url( "/static/images/arrow-green.png" );
 }
 
@@ -285,8 +376,8 @@ body.phase-picking.active-team-hellbourne #hellbourne .team-status-arrow {
     100% { opacity: 0.2; }
 }
 
-body:is( .phase-banning, .phase-picking ).active-team-legion #legion .team-status-arrow,
-body:is( .phase-banning, .phase-picking ).active-team-hellbourne #hellbourne .team-status-arrow {
+body:is( .phase-banning, .phase-picking ).active-team-legion #legion-header .team-status-arrow,
+body:is( .phase-banning, .phase-picking ).active-team-hellbourne #hellbourne-header .team-status-arrow {
     animation-name: team-status-arrow-marquee;
     animation-duration: 1.0s;
     animation-timing-function: linear;
@@ -307,22 +398,21 @@ body:is( .phase-banning, .phase-picking ).active-team-hellbourne #hellbourne .te
     font-size: 10px;
 }
 
-body.phase-banning.active-team-legion #legion :is( .team-status-label, .team-status-subtitle ),
-body.phase-banning.active-team-hellbourne #hellbourne :is( .team-status-label, .team-status-subtitle ) {
+body.phase-banning.active-team-legion #legion-header :is( .team-status-label, .team-status-subtitle ),
+body.phase-banning.active-team-hellbourne #hellbourne-header :is( .team-status-label, .team-status-subtitle ) {
     color: red;
 }
 
-body.phase-picking.active-team-legion #legion :is( .team-status-label, .team-status-subtitle ),
-body.phase-picking.active-team-hellbourne #hellbourne :is( .team-status-label, .team-status-subtitle ) {
+body.phase-picking.active-team-legion #legion-header :is( .team-status-label, .team-status-subtitle ),
+body.phase-picking.active-team-hellbourne #hellbourne-header :is( .team-status-label, .team-status-subtitle ) {
     color: green;
 }
 
 .team-slots {
-    padding-top: 20px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 25px;
+    gap: 20px;
 }
 
 .slot {
@@ -388,8 +478,9 @@ body.phase-picking.active-team-hellbourne #hellbourne :is( .team-status-label, .
 
 .slot-player-name {
     display: inline;
-    font-size: 14px;
-    width: 70px;
+    font-size: 16px;
+    flex: 1;
+    width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -410,10 +501,11 @@ body.phase-picking.active-team-hellbourne #hellbourne :is( .team-status-label, .
 }
 
 .slot-hero {
+    position: relative;
 }
 
 .slot-hero-icon {
-    width: 90px;
+    width: 150px;
     display: block;
 }
 
@@ -465,8 +557,24 @@ body.phase-picking.active-team-hellbourne #hellbourne :is( .team-status-label, .
 }
 
 .slot-hero-name {
-    font-size: 10px;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    font-size: 12px;
     text-align: center;
+}
+
+#legion .slot-hero-name {
+    background: linear-gradient( to right, lightseagreen, white );
+}
+
+#hellbourne .slot-hero-name {
+    background: linear-gradient( to left, lightsalmon, white );
+}
+
+.slot-hero-name:empty {
+    display: none;
 }
 
 .heroes {
@@ -474,6 +582,147 @@ body.phase-picking.active-team-hellbourne #hellbourne :is( .team-status-label, .
     flex-direction: column;
     align-items: center;
     gap: 10px;
+    position: relative;
+}
+
+.stat {
+    transition:
+        opacity var( --results-fade-duration ) var( --results-move-duration ),
+        visibility var( --results-fade-duration ) var( --results-move-duration );
+}
+
+body.show-results .stat {
+    visibility: hidden;
+    opacity: 0;
+    transition-delay: 0s;
+}
+
+#results-panel {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    translate: 0 50px;
+    pointer-events: none;
+    visibility: hidden;
+    opacity: 0;
+    transition:
+        opacity var( --results-fade-duration ),
+        visibility var( --results-fade-duration );
+}
+
+body.show-results #results-panel {
+    visibility: visible;
+    opacity: 1;
+    transition-delay: var( --results-fade-duration );
+}
+
+#results-crests {
+    position: relative;
+    display: grid;
+    grid-auto-flow: column;
+    align-items: end;
+}
+
+#results-reminder {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    translate: -50% 0;
+    margin-top: 40px;
+
+    padding: 8px 24px;
+    background: rgba( 0, 0, 0, 0.5 );
+    border-block: 1px solid #a0753a;
+    color: orange;
+    font-size: 14px;
+    font-weight: bold;
+    white-space: nowrap;
+    text-align: center;
+}
+
+body.phase-match_in_progress #results-reminder {
+    display: block;
+}
+
+.results-crest {
+    position: relative;
+    display: grid;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.results-crest-icon {
+    height: 220px;
+    transition: filter 0.15s, opacity 0.15s;
+}
+
+.results-crest:hover .results-crest-icon {
+    filter: brightness( 1.15 );
+}
+
+body.winner-legion #results-crest-legion .results-crest-icon,
+body.winner-hellbourne #results-crest-hellbourne .results-crest-icon {
+    filter: drop-shadow( 0 0 12px gold );
+}
+
+body.winner-legion #results-crest-hellbourne .results-crest-icon,
+body.winner-hellbourne #results-crest-legion .results-crest-icon {
+    filter: grayscale( 1 );
+    opacity: 0.5;
+}
+
+.results-crest .tooltip {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX( -50% );
+    margin-top: 6px;
+
+    background: darkslategray;
+    color: white;
+    font-size: 12px;
+    line-height: 1;
+    padding: 5px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+
+    pointer-events: none;
+    z-index: 1;
+}
+
+body:not( .winner-legion, .winner-hellbourne ) .results-crest:hover .tooltip-set-winner,
+body.winner-legion #results-crest-legion:hover .tooltip-clear-winner,
+body.winner-hellbourne #results-crest-hellbourne:hover .tooltip-clear-winner,
+body.winner-legion #results-crest-hellbourne:hover .tooltip-switch-winner,
+body.winner-hellbourne #results-crest-legion:hover .tooltip-switch-winner {
+    display: block;
+}
+
+#results-vs {
+    width: 90px;
+    height: 90px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: radial-gradient( circle, #2a2a2a, #0d0d0d );
+    border: 3px solid #a0753a;
+    box-shadow: 0 2px 6px rgba( 0, 0, 0, 0.5 );
+    margin-inline: 0px;
+    align-self: center;
+    translate: -8px 0;
+    z-index: 1;
+}
+
+#results-vs-icon {
+    width: 64px;
+    height: 64px;
+    translate: 3px 3px;
 }
 
 .stat {
@@ -541,11 +790,11 @@ body.phase-picking.active-team-hellbourne #hellbourne :is( .team-status-label, .
 .hero-icon-banned {
     width: 100%;
     grid-area: 1/1;
-    visibility: hidden;
+    display: none;
 }
 
 .hero.banned .hero-icon-banned {
-    visibility: visible;
+    display: block;
 }
 
 .hero.picked .hero-icon {
@@ -638,6 +887,8 @@ body.phase-picking.client-team-active .pick-hero-button {
 }
 
 .draft-controls {
+    justify-self: center;
+    margin-block: 15px;
 }
 
 .draft-controls button {
@@ -645,13 +896,49 @@ body.phase-picking.client-team-active .pick-hero-button {
     margin: 10px;
 }
 
+#start-draft-button {
+    position: relative;
+}
+
+body.phase-lobby #start-draft-button.blocked {
+    color: firebrick;
+    outline: 3px solid firebrick;
+    outline-offset: -3px;
+}
+
+#start-draft-button .tooltip {
+    display: none;
+    position: absolute;
+    bottom: 0;
+    right: 100%;
+    margin-right: 18px;
+
+    background: darkslategray;
+    color: white;
+    font-size: 12px;
+    line-height: 1.4;
+    padding: 5px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    text-align: left;
+
+    pointer-events: none;
+    z-index: 1;
+}
+
+body.phase-lobby #start-draft-button.blocked:hover .tooltip {
+    display: block;
+}
+
 .chat-area {
+    contain: inline-size;
     display: flex;
-    justify-content: center;
+    margin-inline: -80px;
 }
 
 .messages {
-    width: 720px;
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -671,6 +958,7 @@ body.phase-picking.client-team-active .pick-hero-button {
 }
 
 .message {
+    overflow-wrap: anywhere;
 }
 
 .message-timestamp {
@@ -678,6 +966,40 @@ body.phase-picking.client-team-active .pick-hero-button {
 }
 
 .message-message {
+}
+
+.query-text {
+    background-color: gainsboro;
+    padding-inline: 4px;
+    border-radius: 4px;
+}
+
+.query-table-wrapper {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.query-table {
+    border-collapse: collapse;
+    margin-block: 2px;
+}
+
+.query-table th,
+.query-table td {
+    border: 1px solid gray;
+    padding: 1px 6px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.query-table th {
+    background-color: gainsboro;
+}
+
+.query-null,
+.query-note {
+    color: gray;
+    font-style: italic;
 }
 
 #message-form {
@@ -772,16 +1094,33 @@ body.phase-picking.client-team-active .pick-hero-button {
     top: 10px;
 }
 
-#settings {
+#settings,
+#all-scores,
+#right-panel {
     position: fixed;
-    left: 10px;
-    bottom: 10px;
     border: 2px solid black;
     border-radius: 10px;
     background-color: whitesmoke;
 }
 
-#settings-button {
+#settings {
+    left: 10px;
+    bottom: 10px;
+}
+
+#all-scores {
+    right: 10px;
+    bottom: 10px;
+}
+
+#right-panel {
+    right: 10px;
+    top: 10px;
+}
+
+#settings-button,
+#all-scores-button,
+.panel-section-title {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -792,21 +1131,129 @@ body.phase-picking.client-team-active .pick-hero-button {
     cursor: default;
 }
 
-#settings-button-icon {
+.panel-section-title {
+    background-color: gainsboro;
+    border-radius: 0;
+}
+
+.panel-section:first-child .panel-section-title {
+    border-radius: 8px 8px 0 0;
+}
+
+.panel-section-body {
+    padding: 5px 10px 10px;
+}
+
+body:not( .phase-lobby ) #next-game {
+    display: none;
+}
+
+.next-game-entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+#next-game.seats-full #next-game-format-entry {
+    display: none;
+}
+
+#settings-button-icon,
+#all-scores-button-icon {
     width: 20px;
     height: 20px;
     background-color: currentColor;
+}
+
+#settings-button-icon {
     mask: url( /static/images/settings.png ) center / contain no-repeat;
 }
 
-#settings[open] #settings-button {
+#all-scores-button-icon {
+    mask: url( /static/images/all-scores.svg ) center / contain no-repeat;
+}
+
+#settings[open] #settings-button,
+#all-scores[open] #all-scores-button {
     background-color: gainsboro;
     border-radius: 8px 8px 0 0;
 }
 
 #settings-button:hover,
-#settings[open] #settings-button:hover {
+#settings[open] #settings-button:hover,
+#all-scores-button:hover,
+#all-scores[open] #all-scores-button:hover {
     background-color: lightgray;
+}
+
+#all-scores-panel {
+    padding: 5px 10px 10px;
+}
+
+#all-scores-panel,
+#right-panel {
+    width: 420px;
+}
+
+.scores-empty {
+    font-style: italic;
+}
+
+:not( .empty ) > .scores-empty,
+.empty > .scores-list {
+    display: none;
+}
+
+.scores-list {
+    line-height: 1.5;
+}
+
+#all-scores-list {
+    max-height: 20lh;
+    overflow-y: auto;
+}
+
+.scores-row {
+    display: grid;
+    grid-template-columns: 150px 3ch 1ch 3ch 150px;
+    justify-content: center;
+    column-gap: 4px;
+    padding-inline: 6px;
+}
+
+.scores-row:nth-child( odd ) {
+    background: color-mix( in srgb, black 6%, transparent );
+}
+
+.scores-team {
+    display: flex;
+    gap: 4px;
+}
+
+.scores-team.team-legion {
+    justify-content: flex-end;
+}
+
+.scores-team-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.scores-row.current .scores-team.team-legion::before {
+    content: ">";
+    margin-right: auto;
+}
+
+.scores-row.current .scores-team.team-hellbourne::after {
+    content: "<";
+    margin-left: auto;
+}
+
+.scores-score,
+.scores-dash {
+    text-align: center;
 }
 
 #settings-panel {
@@ -850,9 +1297,10 @@ body.phase-picking.client-team-active .pick-hero-button {
     white-space: nowrap;
 
     pointer-events: none;
+    z-index: 1;
 }
 
-.setting.dirty:focus-within .tooltip {
+.setting.touched:not( .pending ):focus-within .tooltip {
     display: block;
 }
 

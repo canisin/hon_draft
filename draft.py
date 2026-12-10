@@ -10,6 +10,7 @@ import teams
 import heroes
 import sockets
 import utils
+import database
 
 hero_set = getenv( "HERO_SET" ) or "reborn"
 hero_set = getattr( hero_sets, hero_set )
@@ -121,6 +122,8 @@ is_reverse_draft = None
 first_ban = None
 active_team = None
 remaining_picks = 0
+match_id = None
+winner = None
 
 class Phase( Enum ):
     lobby = enum.auto()
@@ -129,6 +132,7 @@ class Phase( Enum ):
     banning = enum.auto()
     picking_countdown = enum.auto()
     picking = enum.auto()
+    match_in_progress = enum.auto()
     results = enum.auto()
 
 def initialize_state():
@@ -147,6 +151,7 @@ def serialize_state():
         "stats": { stat.name: stat.is_enabled for stat in heroes.stats },
         "active_team": active_team.name if active_team else None,
         "remaining_picks": remaining_picks,
+        "winner": winner.name if winner else None,
         "timer": timer.serialize() if timer else None,
     }
 
@@ -262,12 +267,53 @@ def swap_with_slot( player, team, index ):
 
     player.set_swap_request( other_player )
 
-def start_draft( player ):
+def can_start_draft( blockers = None ):
     if phase != Phase.lobby:
-        return
+        return False
 
-    if not teams.can_draft():
-        sockets.message( "cannot_start_empty_teams" ).emit( to = player.session_id )
+    conditions = utils.Conditions( blockers )
+    conditions.add( lambda: sum( 1 for stat in heroes.stats if stat.is_enabled ) > 0, "cannot_start_no_stats" )
+    database.validate_teams( teams.collect_names(), conditions )
+    return bool( conditions )
+
+def serialize_can_start_draft():
+    blockers = []
+    return {
+        "blocked": not can_start_draft( blockers ),
+        "blockers": blockers,
+    }
+
+def serialize_tallies():
+    ( legion_player_names, hellbourne_player_names ) = teams.collect_names()
+    current = database.select_tally( ( legion_player_names, hellbourne_player_names ) )
+    seated = database.select_seated_tallies( legion_player_names + hellbourne_player_names )
+    if current:
+        current_team_ids = { current[ "legion_team_id" ], current[ "hellbourne_team_id" ] }
+        for tally in seated:
+            if { tally[ "legion_team" ][ "id" ], tally[ "hellbourne_team" ][ "id" ] } == current_team_ids:
+                tally[ "is_current" ] = True
+        del current[ "legion_team_id" ]
+        del current[ "hellbourne_team_id" ]
+    for tally in seated:
+        del tally[ "legion_team" ][ "id" ]
+        del tally[ "hellbourne_team" ][ "id" ]
+    return {
+        "current": current,
+        "seated": sorted( seated, key = lambda tally: tally[ "last_played_at" ], reverse = True ),
+    }
+
+def serialize_all_tallies():
+    tallies = database.select_all_tallies()
+    for tally in tallies:
+        del tally[ "legion_team" ][ "id" ]
+        del tally[ "hellbourne_team" ][ "id" ]
+    return sorted( tallies, key = lambda tally: (
+        len( tally[ "legion_team" ][ "player_names" ] ) + len( tally[ "hellbourne_team" ][ "player_names" ] ),
+        tally[ "last_played_at" ],
+    ), reverse = True )
+
+def start_draft( player ):
+    if not can_start_draft():
         return
 
     sockets.message( "start_draft", player = player.id ).emit()
@@ -298,6 +344,10 @@ def reset_draft( clear_players = False ):
     active_team = None
     global remaining_picks
     remaining_picks = 0
+    global match_id
+    match_id = None
+    global winner
+    winner = None
     heroes.reset()
     if clear_players:
         players.clear()
@@ -311,7 +361,7 @@ def pool_countdown_callback():
     set_phase( Phase.banning_countdown, banning_countdown_duration, banning_countdown_callback )
 
 def dibs_hero( player, hero ):
-    if phase in ( Phase.lobby, Phase.pool_countdown, Phase.results ):
+    if phase not in ( Phase.banning_countdown, Phase.banning, Phase.picking_countdown, Phase.picking ):
         return
 
     if player.is_observer():
@@ -383,18 +433,50 @@ def banning_timer_callback():
     ban_hero( None, hero, is_veto )
 
 def start_picking( team, pick_count ):
+    picking_players = team.picking_players() if not is_reverse_draft else team.get_other().picking_players()
+    if not picking_players:
+        complete_draft()
+        return
+
     global active_team
     active_team = team
-
     global remaining_picks
-    picking_players = active_team.picking_players() if not is_reverse_draft else active_team.get_other().picking_players()
     remaining_picks = min( pick_count, len( picking_players ) )
+    set_phase( Phase.picking, picking_duration, picking_timer_callback )
 
-    if remaining_picks == 0:
-        active_team = None
+def complete_draft():
+    global active_team
+    active_team = None
+    set_phase( Phase.match_in_progress, 0, None )
+
+    global match_id
+    match_id = database.insert_match( teams.collect_names() )
+    utils.log( f"recorded match { match_id }" )
+    sockets.emit_update_tallies()
+    sockets.emit_update_all_tallies()
+
+def set_winner( player, team ):
+    global winner
+    if phase not in ( Phase.match_in_progress, Phase.results ):
+        return
+    if team == winner:
+        return
+    if phase == Phase.match_in_progress and not team:
+        return
+
+    database.update_match_winner( match_id, team )
+    winner = team
+    sockets.emit_update_tallies()
+    sockets.emit_update_all_tallies()
+    if phase == Phase.match_in_progress:
         set_phase( Phase.results, 0, None )
     else:
-        set_phase( Phase.picking, picking_duration, picking_timer_callback )
+        sockets.emit_update_state()
+
+    if team:
+        sockets.message( "set_winner", player = player.id, team = team.name ).emit()
+    else:
+        sockets.message( "clear_winner", player = player.id ).emit()
 
 def picking_countdown_callback():
     start_picking( first_ban, initial_pick_count )

@@ -5,3 +5,6 @@ revision.txt
 /__pycache__
 /.vs
 /generated
+hon_draft.db
+hon_draft_last_upload.db
+/database_backups

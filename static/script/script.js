@@ -23,18 +23,20 @@ function playAudio( audio )
     lastPlayedAudio = Date.now();
 };
 
-function playAudioWithDelay( audio, delay = audioDelay )
+function playAudioWithDelay( audio, delay = audioDelay, onPlay = () => {} )
 {
     let timeSinceAudio = Date.now() - lastPlayedAudio;
     let remainingDelay = delay - timeSinceAudio;
     if ( remainingDelay <= 0 )
     {
         playAudio( audio );
+        onPlay();
     }
     else
     {
         setTimeout( () => {
             audio.play();
+            onPlay();
         }, remainingDelay );
         lastPlayedAudio += delay;
     }
@@ -294,6 +296,16 @@ function endDraft()
     socketio.emit( "end-draft" );
 };
 
+function clickCrest( team )
+{
+    socketio.emit( "set-winner", team == state.winner ? null : team );
+};
+
+function toggleResultsPanel()
+{
+    document.body.classList.toggle( "show-results" );
+};
+
 function toggleReverseDraft()
 {
     socketio.emit( "toggle-reverse-draft" );
@@ -346,7 +358,7 @@ function setDraftMode()
 
 function setTeamStatus( team )
 {
-    let teamDiv = document.getElementById( team );
+    let teamDiv = document.getElementById( `${ team }-header` );
     let title = teamDiv.getElementsByClassName( "team-status-label" )[ 0 ];
     let subtitle = teamDiv.getElementsByClassName( "team-status-subtitle" )[ 0 ];
 
@@ -376,21 +388,6 @@ function setStatToggles()
 
         let statDiv = document.getElementById( stat );
         statDiv.classList.toggle( "disabled", !isEnabled );
-    }
-};
-
-function setSettingsState()
-{
-    let disabled = state.phase != "lobby";
-    for ( let setting of Object.keys( settings || {} ) )
-    {
-        let input = document.getElementById( `setting-${ setting }` );
-        if ( disabled )
-        {
-            // discard any pending edit since it can no longer be applied
-            resetSetting( setting, input );
-        }
-        input.disabled = disabled;
     }
 };
 
@@ -442,10 +439,38 @@ function checkAnnouncer( previousState )
         playAudioWithDelay( pickHeroAudio );
     }
 
-    if ( shouldPlayTransition && state.phase == "results" )
+    if ( shouldPlayTransition && state.phase == "match_in_progress" )
     {
-        playAudioWithDelay( startGameAudio );
+        playAudioWithDelay( startGameAudio, audioDelay, () => setShowResults( true ) );
     }
+};
+
+function checkShowResults( previousState )
+{
+    // if the previous state was null, then the client is just loading in or refreshing the page
+    let isRefresh = !previousState;
+    if ( isRefresh )
+    {
+        setShowResults( [ "match_in_progress", "results" ].includes( state.phase ) );
+        return;
+    }
+
+    let phaseHasChanged = state.phase != previousState.phase;
+    if ( !phaseHasChanged )
+    {
+        return;
+    }
+
+    if ( state.phase == "lobby" )
+    {
+        setShowResults( false );
+    }
+};
+
+function setShowResults( show )
+{
+    show &&= [ "match_in_progress", "results" ].includes( state.phase );
+    document.body.classList.toggle( "show-results", show );
 };
 
 let state = null;
@@ -462,6 +487,12 @@ function onUpdateState( newState )
     if ( state.active_team )
     {
         document.body.classList.add( `active-team-${ state.active_team }` );
+    }
+
+    document.body.classList.remove( ...Array.from( document.body.classList ).filter( cls => cls.startsWith( "winner-" ) ) );
+    if ( state.winner )
+    {
+        document.body.classList.add( `winner-${ state.winner }` );
     }
 
     document.body.classList.toggle( "client-team-active", isClientTeamActive() );
@@ -486,8 +517,52 @@ function onUpdateState( newState )
     setStatToggles();
     setSettingsState();
     checkAnnouncer( previousState );
+    checkShowResults( previousState );
 };
 socketio.on( "update-state", onUpdateState );
+
+function onUpdateCanStartDraft( startDraftStatus )
+{
+    console.log( "updating can start draft" );
+    let startDraftButton = document.getElementById( "start-draft-button" );
+    startDraftButton.classList.toggle( "blocked", startDraftStatus.blocked );
+
+    let blockersTooltip = document.getElementById( "start-draft-blockers" );
+    blockersTooltip.replaceChildren();
+    for ( let blocker of startDraftStatus.blockers )
+    {
+        let line = document.createElement( "div" );
+        line.innerHTML = localize( blocker );
+        blockersTooltip.appendChild( line );
+    }
+};
+socketio.on( "update-can-start-draft", onUpdateCanStartDraft );
+
+let settings = null;
+function onUpdateSettings( newSettings )
+{
+    console.log( "updating settings" );
+    settings = newSettings;
+
+    let settingsPanel = document.getElementById( "settings-panel" );
+    for ( let [ setting, value ] of Object.entries( settings ) )
+    {
+        let input = document.getElementById( `setting-${ setting }` );
+        if ( !input )
+        {
+            settingsPanel.appendChild( createSettingEntry( setting ) );
+            input = document.getElementById( `setting-${ setting }` );
+        }
+
+        // touched inputs are skipped to avoid discarding the client's edits
+        // they are reset to the latest value once the edit ends
+        if ( !input.parentElement.classList.contains( "touched" ) )
+        {
+            input.value = value;
+        }
+    }
+};
+socketio.on( "update-settings", onUpdateSettings );
 
 function createSettingEntry( setting )
 {
@@ -505,10 +580,11 @@ function createSettingEntry( setting )
     input.inputMode = "numeric";
     input.className = "setting-input";
     input.id = `setting-${ setting }`;
-    input.addEventListener( "input", () => onSettingInputValueChanged( setting, input ) );
-    input.addEventListener( "blur", () => applySetting( setting, input ) );
+    input.addEventListener( "input", () => onSettingInput( setting, input ) );
+    input.addEventListener( "blur", () => onSettingBlur( setting, input ) );
     input.addEventListener( "keydown", ( event ) => onSettingKeyDown( setting, input, event.key ) );
     entry.appendChild( input );
+    updateSettingDisabled( input );
 
     let tooltip = document.createElement( "span" );
     tooltip.className = "tooltip";
@@ -518,27 +594,14 @@ function createSettingEntry( setting )
     return entry;
 };
 
-function onSettingInputValueChanged( setting, input )
+function onSettingInput( setting, input )
 {
-    input.parentElement.classList.toggle( "dirty", input.value != settings[ setting ] );
+    input.parentElement.classList.add( "touched" );
 };
 
-function resetSetting( setting, input )
+function onSettingBlur( setting, input )
 {
-    input.value = settings[ setting ];
-    input.parentElement.classList.remove( "dirty" );
-};
-
-function applySetting( setting, input )
-{
-    if ( input.value == settings[ setting ] )
-    {
-        return;
-    }
-
-    socketio.emit( "set-setting", setting, input.value );
-    // restore the old value to let the server decide
-    resetSetting( setting, input );
+    applySetting( setting, input );
 };
 
 function onSettingKeyDown( setting, input, key )
@@ -559,33 +622,61 @@ function onSettingKeyDown( setting, input, key )
     }
 };
 
-let settings = null;
-function onUpdateSettings( newSettings )
+function applySetting( setting, input )
 {
-    console.log( "updating settings" );
-    let previousSettings = settings;
-    settings = newSettings;
+    let entry = input.parentElement;
+    if ( !entry.classList.contains( "touched" ) )
+    {
+        return;
+    }
 
-    let settingsPanel = document.getElementById( "settings-panel" );
-    for ( let [ setting, value ] of Object.entries( settings ) )
+    if ( entry.classList.contains( "pending" ) )
+    {
+        return;
+    }
+
+    if ( input.value == settings[ setting ] )
+    {
+        resetSetting( setting, input );
+        return;
+    }
+
+    // the pending flag must be set before disabling the input
+    entry.classList.add( "pending" );
+    input.disabled = true;
+
+    // the acknowledgement arrives after any settings update caused by this change
+    // the timeout resets the setting anyway if the acknowledgement is lost
+    socketio.timeout( 5000 ).emit( "set-setting", setting, input.value, () => resetSetting( setting, input ) );
+};
+
+function resetSetting( setting, input )
+{
+    input.value = settings[ setting ];
+    input.parentElement.classList.remove( "touched", "pending" );
+    updateSettingDisabled( input );
+};
+
+function updateSettingDisabled( input )
+{
+    let isPending = input.parentElement.classList.contains( "pending" );
+    input.disabled = isPending || !state || state.phase != "lobby";
+};
+
+function setSettingsState()
+{
+    for ( let setting of Object.keys( settings || {} ) )
     {
         let input = document.getElementById( `setting-${ setting }` );
-        if ( !input )
+        if ( state.phase != "lobby" )
         {
-            settingsPanel.appendChild( createSettingEntry( setting ) );
-            input = document.getElementById( `setting-${ setting }` );
+            // discard any edit since it can no longer be applied
+            resetSetting( setting, input );
         }
 
-        // only overwrite input value if the value has changed
-        // this avoids discarding the client's edits unnecessarily
-        if ( !previousSettings || previousSettings[ setting ] != value )
-        {
-            input.value = value;
-        }
-        onSettingInputValueChanged( setting, input );
+        updateSettingDisabled( input );
     }
 };
-socketio.on( "update-settings", onUpdateSettings );
 
 function onUpdateClientId( id )
 {
@@ -799,7 +890,7 @@ function updateSlot( team, index, player )
     }
     else
     {
-        heroName.textContent = "None";
+        heroName.textContent = "";
         heroIcon.src = `/static/images/hero-none.png`;
     }
 };
@@ -1033,8 +1124,107 @@ function onUpdateTeams( newTeams )
     {
         updateTeamSlots( team );
     }
+    updateNextGame();
 };
 socketio.on( "update-teams", onUpdateTeams );
+
+let tallies = null;
+function onUpdateTallies( newTallies )
+{
+    console.log( "updating tallies" );
+    tallies = newTallies;
+    for ( let team of [ "legion", "hellbourne" ] )
+    {
+        let tally = document.getElementById( `${ team }-tally` );
+        tally.textContent = tallies.current ? tallies.current[ `${ team }_win_count` ] : "–";
+    }
+
+    let scoresList = document.getElementById( "scores-list" );
+    scoresList.replaceChildren( ...tallies.seated.map( createScoresRow ) );
+    document.getElementById( "scores-panel" ).classList.toggle( "empty", tallies.seated.length == 0 );
+
+    updateNextGame();
+};
+socketio.on( "update-tallies", onUpdateTallies );
+
+function updateNextGame()
+{
+    if ( !teams || !tallies )
+    {
+        return;
+    }
+
+    let completedCount = tallies.current?.completed_count ?? 0;
+
+    let team = calcNextGameFirstBanTeam( completedCount );
+    let firstBan = document.getElementById( "next-game-first-ban" );
+    firstBan.innerHTML = localize( "team", { team } );
+
+    let stat = calcNextGameFormatStat( completedCount );
+    let format = document.getElementById( "next-game-format" );
+    format.innerHTML = localize( "next_game_format", { stat } );
+
+    let areSeatsFull = [ ...teams.legion, ...teams.hellbourne ].every( player => player );
+    document.getElementById( "next-game" ).classList.toggle( "seats-full", areSeatsFull );
+};
+
+function calcNextGameFirstBanTeam( completedCount )
+{
+    return [ "legion", "hellbourne" ][ completedCount % 2 ];
+};
+
+function calcNextGameFormatStat( completedCount )
+{
+    return [ "int", "agi", "str" ][ completedCount % 3 ];
+};
+
+let allTallies = null;
+function onUpdateAllTallies( newAllTallies )
+{
+    console.log( "updating all tallies" );
+    allTallies = newAllTallies;
+
+    let allScoresList = document.getElementById( "all-scores-list" );
+    allScoresList.replaceChildren( ...allTallies.map( createScoresRow ) );
+    document.getElementById( "all-scores-panel" ).classList.toggle( "empty", allTallies.length == 0 );
+};
+socketio.on( "update-all-tallies", onUpdateAllTallies );
+
+function getTallyTeamName( team )
+{
+    return team.name ?? team.player_names.join( " & " );
+};
+
+function createScoresRow( tally )
+{
+    let row = document.createElement( "div" );
+    row.className = "scores-row";
+    row.classList.toggle( "current", tally.is_current == true );
+    row.append(
+        createScoresTeamCell( "legion", tally.legion_team ),
+        createScoresCell( "scores-score", tally.legion_win_count ),
+        createScoresCell( "scores-dash", "–" ),
+        createScoresCell( "scores-score", tally.hellbourne_win_count ),
+        createScoresTeamCell( "hellbourne", tally.hellbourne_team ),
+    );
+    return row;
+};
+
+function createScoresTeamCell( team, tallyTeam )
+{
+    let cell = document.createElement( "div" );
+    cell.className = `scores-team team-${ team }`;
+    cell.appendChild( createScoresCell( "scores-team-name", getTallyTeamName( tallyTeam ) ) );
+    return cell;
+};
+
+function createScoresCell( className, text )
+{
+    let cell = document.createElement( "div" );
+    cell.className = className;
+    cell.textContent = text;
+    return cell;
+};
 
 function getTimestamp()
 {
@@ -1051,6 +1241,28 @@ function escapeHtml( str )
     let div = document.createElement( "div" );
     div.textContent = str;
     return div.innerHTML;
+};
+
+function onQuery( params )
+{
+    let html = localize( "db_query_text", params );
+    if ( params.columns ) { html += localize( "db_table", params ); }
+    if ( params.affected_row_count >= 0 ) { html += localize( "db_affected_row_count", params ); }
+    if ( !params.read_only ) { html += localize( "db_refresh" ); }
+    return html;
+};
+
+function createQueryTable( columns, rows, remainingRowCount )
+{
+    let createCell = ( tag, value ) => value === null
+        ? `<${ tag } class="query-null">NULL</${ tag }>`
+        : `<${ tag }>${ escapeHtml( value ) }</${ tag }>`;
+    let createNoteRow = ( key ) => `<tr><td class="query-note" colspan="${ columns.length }">${ localize( key, { remaining_row_count: remainingRowCount } ) }</td></tr>`;
+    let header = `<tr>${ columns.map( column => createCell( "th", column ) ).join( "" ) }</tr>`;
+    let body = rows.map( row => `<tr>${ row.map( value => createCell( "td", value ) ).join( "" ) }</tr>` ).join( "" );
+    if ( rows.length == 0 ) { body = createNoteRow( "db_no_rows" ); }
+    if ( remainingRowCount > 0 ) { body += createNoteRow( "db_remaining_rows" ); }
+    return `<div class="query-table-wrapper"><table class="query-table">${ header }${ body }</table></div>`;
 };
 
 function localize( key, params = {} )
@@ -1097,3 +1309,25 @@ function onSetName( name )
     fetch( "name", { method: "POST", body: form } );
 };
 socketio.on( "set-name", onSetName );
+
+function onNavigate( path )
+{
+    console.log( `navigating to ${ path }` );
+    location.href = path;
+};
+socketio.on( "navigate", onNavigate );
+
+function onUpload( path, filter )
+{
+    console.log( `requesting file to upload to ${ path }` );
+    let input = document.createElement( "input" );
+    input.type = "file";
+    input.accept = filter ?? "";
+    input.onchange = () => {
+        let form = new FormData();
+        form.append( "file", input.files[ 0 ] );
+        fetch( path, { method: "POST", body: form } );
+    };
+    input.click();
+};
+socketio.on( "upload", onUpload );
