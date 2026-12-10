@@ -193,6 +193,20 @@ def update_match_winner( match_id, team ):
         } ).rowcount
         assert rowcount == 1
 
+_tallies_cte = """
+    tallies AS (
+        SELECT
+            min( legion_team_id, hellbourne_team_id ) AS low_team_id,
+            max( legion_team_id, hellbourne_team_id ) AS high_team_id,
+            count( winner_team_id ) AS completed_count,
+            sum( winner_team_id IS min( legion_team_id, hellbourne_team_id ) ) AS low_win_count,
+            sum( winner_team_id IS max( legion_team_id, hellbourne_team_id ) ) AS high_win_count
+        FROM matches
+        WHERE platform = 'reborn'
+        GROUP BY low_team_id, high_team_id
+    )
+"""
+
 def select_tally( teams ):
     with _connect() as connection:
         legion_player_ids = _select_player_ids( connection, teams[ 0 ] )
@@ -200,7 +214,8 @@ def select_tally( teams ):
         if None in legion_player_ids + hellbourne_player_ids:
             return None
 
-        row = connection.execute( """
+        cte = f"WITH { _tallies_cte }"
+        row = connection.execute( cte + """
             SELECT
                 :legion_team_id AS legion_team_id,
                 :hellbourne_team_id AS hellbourne_team_id,
@@ -239,6 +254,7 @@ def _convert_raw_tally( connection, raw_tally ):
         SELECT legion_team_id, hellbourne_team_id, played_at FROM matches
         WHERE min( legion_team_id, hellbourne_team_id ) = :low_team_id
         AND max( legion_team_id, hellbourne_team_id ) = :high_team_id
+        AND platform = 'reborn'
         ORDER BY played_at DESC, id DESC
         LIMIT 1
     """, {
@@ -269,13 +285,16 @@ def select_seated_tallies( player_names ):
             "player_id": player_id,
         } for player_id in player_ids ] )
 
-        raw_tallies = connection.execute( """
-            WITH seated_teams AS (
+        seated_teams_cte = """
+            seated_teams AS (
                 SELECT team_id, count( * ) AS player_count
                 FROM team_players
                 GROUP BY team_id
                 HAVING count( * ) = sum( player_id IN ( SELECT player_id FROM seated_players ) )
             )
+        """
+        cte = f"WITH { _tallies_cte }, { seated_teams_cte }"
+        raw_tallies = connection.execute( cte + """
             SELECT tallies.*
             FROM tallies
             JOIN seated_teams AS low_team ON low_team.team_id = tallies.low_team_id
@@ -288,7 +307,8 @@ def select_seated_tallies( player_names ):
 
 def select_all_tallies():
     with _connect() as connection:
-        raw_tallies = connection.execute( """
+        cte = f"WITH { _tallies_cte }"
+        raw_tallies = connection.execute( cte + """
             SELECT * FROM tallies
         """ ).fetchall()
         return [ _convert_raw_tally( connection, raw_tally ) for raw_tally in raw_tallies ]
@@ -310,6 +330,7 @@ def select_daily_scores( teams ):
             FROM MATCHES
             WHERE min( legion_team_id, hellbourne_team_id ) = min( :legion_team_id, :hellbourne_team_id )
             AND max( legion_team_id, hellbourne_team_id ) = max( :legion_team_id, :hellbourne_team_id )
+            AND platform = 'reborn'
             ORDER BY played_at
         """, {
             "legion_team_id": legion_team_id,

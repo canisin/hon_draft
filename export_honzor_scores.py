@@ -20,6 +20,11 @@ known_teams = {
     "BaBaBu\tBarışCG": ( [ "Baran", "Batu", "Burak" ], [ "Barış", "Can", "Gökhan" ] ),
 }
 
+match_types = {
+    "BD": "kongor",
+    "BP": "reborn",
+}
+
 def try_read_team( line ):
     if team := known_teams.get( line ):
         return team
@@ -37,28 +42,27 @@ def select_or_insert_team( connection, team ):
 
 def read_record( line ):
     assert re.fullmatch( r"\d+\.\d+\.\d+\t\d+\t\d+\t(BD|BP)", line )
-    ( date, legion, hellbourne, type ) = line.split( "\t" )
+    ( date, legion, hellbourne, match_type ) = line.split( "\t" )
     date = datetime.strptime( date, "%d.%m.%Y" )
     scores = ( int( legion ), int( hellbourne ) )
-    assert type in [ "BD", "BP" ]
-    return ( date, scores, type )
+    platform = match_types[ match_type ]
+    return ( date, scores, platform )
 
-def insert_matches( connection, team_ids, date, scores, type ):
-    if not type == "BP": return
+def insert_matches( connection, team_ids, date, scores, platform ):
     for score, winner in zip( scores, team_ids ):
         for _ in range( score ):
-            insert_match( connection, team_ids, date, winner )
+            insert_match( connection, team_ids, date, winner, platform )
 
-# TODO: Update schema and record kongor/reborn and sheets/draft
-def insert_match( connection, team_ids, date, winner ):
+def insert_match( connection, team_ids, date, winner, platform ):
     connection.execute( """
-        INSERT INTO matches ( legion_team_id, hellbourne_team_id, played_at, winner_team_id )
-        VALUES ( :legion_team_id, :hellbourne_team_id, :played_at, :winner_team_id )
+        INSERT INTO matches ( legion_team_id, hellbourne_team_id, played_at, winner_team_id, source, platform )
+        VALUES ( :legion_team_id, :hellbourne_team_id, :played_at, :winner_team_id, 'doc', :platform )
     """, {
-        "legion_team_id": team_ids[ 0 ], 
+        "legion_team_id": team_ids[ 0 ],
         "hellbourne_team_id": team_ids[ 1 ],
         "played_at": date.replace( hour = 21 ).isoformat( ' ' ),
-        "winner_team_id": winner, 
+        "winner_team_id": winner,
+        "platform": platform,
     } )
 
 # helper for temporary chat command
@@ -114,8 +118,8 @@ def main():
                     if team:
                         current_team_ids = select_or_insert_team( connection, team )
                         continue
-                    ( date, scores, type ) = read_record( line )
-                    insert_matches( connection, current_team_ids, date, scores, type )
+                    ( date, scores, platform ) = read_record( line )
+                    insert_matches( connection, current_team_ids, date, scores, platform )
                 except Exception as exception:
                     print( f"exception { exception } parsing line \"{ line }\"" )
                     raise

@@ -63,18 +63,12 @@ CREATE TABLE matches (
     legion_team_id INTEGER NOT NULL REFERENCES teams( id ),
     hellbourne_team_id INTEGER NOT NULL REFERENCES teams( id ),
     winner_team_id INTEGER REFERENCES teams( id ),
+    source TEXT NOT NULL DEFAULT 'app',
+    platform TEXT NOT NULL DEFAULT 'reborn',
     CHECK ( legion_team_id != hellbourne_team_id ),
-    CHECK ( winner_team_id IN ( legion_team_id, hellbourne_team_id ) )
+    CHECK ( winner_team_id IN ( legion_team_id, hellbourne_team_id ) ),
+    CHECK ( source IN ( 'doc', 'app' ) ),
+    CHECK ( platform IN ( 'kongor', 'reborn' ) )
 );
-
-CREATE VIEW tallies AS
-SELECT
-    min( legion_team_id, hellbourne_team_id ) AS low_team_id,
-    max( legion_team_id, hellbourne_team_id ) AS high_team_id,
-    count( winner_team_id ) AS completed_count,
-    sum( winner_team_id IS min( legion_team_id, hellbourne_team_id ) ) AS low_win_count,
-    sum( winner_team_id IS max( legion_team_id, hellbourne_team_id ) ) AS high_win_count
-FROM matches
-GROUP BY low_team_id, high_team_id;
 
 PRAGMA user_version = 1;
