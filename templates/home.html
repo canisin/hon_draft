@@ -176,6 +176,7 @@
                 <div class="hero" id="{{ stat }}-{{ index }}"
                      onmouseenter="mouseEnterHero( event, '{{ stat }}', '{{ index }}' )"
                      onmouseleave="mouseLeaveHero( event, '{{ stat }}', '{{ index }}' )"
+                     onmousedown="if ( event.button == 1 ) event.preventDefault()"
                      onauxclick="auxClickHero( event, '{{ stat }}', {{ index }} )"
                      oncontextmenu="event.preventDefault()">
                     <div class="hero-visual">
